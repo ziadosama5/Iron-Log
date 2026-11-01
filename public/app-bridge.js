@@ -11,3 +11,23 @@ export function installBackButton(win = globalThis) {
   App.addListener("backButton", e => { if (backAction(e) === "back") win.history.back(); else App.exitApp(); });
   return true;
 }
+
+// Google sign-in: the WebView cannot run the popup, so the plugin shows the native account chooser and returns the
+// Google tokens; the page hands them to the web SDK (skipNativeAuth), so the person gets the same uid as on the website.
+export function credentialFrom(result) {
+  const c = result && typeof result === "object" ? result.credential : null;
+  if (!c || typeof c.idToken !== "string" || !c.idToken) return null;
+  return { idToken: c.idToken, accessToken: typeof c.accessToken === "string" && c.accessToken ? c.accessToken : null };
+}
+
+export async function nativeGoogleCredential(win = globalThis) {
+  if (!isNative(win)) return null;
+  try { return credentialFrom(await win.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true })); }
+  catch { return null; }
+}
+
+// Forget the chosen Google account on the phone so the next sign-in shows the chooser again. Best effort.
+export async function nativeSignOut(win = globalThis) {
+  if (!isNative(win)) return;
+  try { await win.Capacitor.Plugins.FirebaseAuthentication.signOut(); } catch { /* nothing to forget */ }
+}

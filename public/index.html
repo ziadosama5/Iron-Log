@@ -613,7 +613,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, reauthenticateWithPopup, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, query, where, getDocs, terminate, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { prefillFor, restFor, startRest, adjustRest, remaining, restPhase, fmtClock, shouldWake, createWakeLock, editIndexFor, rolloverDate, trainedOn, nextUnfinished, elapsedMin } from "./workout-tools.js";
@@ -628,7 +628,7 @@ import { cleanDigits, canonicalBarcode, productUrl, normalizeProduct } from "./b
 import { FOODS, searchFoods, portionTotals, mealTotals, mealNumbers, asEntry, makeMyFood, keepOtherServings, recentFoods } from "./food-table.js";
 import { badges, xpSummary, goalProgress, trainingStreak, foodStreak } from "./achievements.js";
 import { APP_VERSION, newerVersion, shouldCheck } from "./app-update.js";
-import { installBackButton } from "./app-bridge.js";
+import { installBackButton, isNative, nativeGoogleCredential, nativeSignOut } from "./app-bridge.js";
 installBackButton();
 import { weeklyCounts, weightSeries, weightChange, caloriesWeek, topLifts, prsThisMonth, yearActivity, cacheKey } from "./overview.js";
 import { LIB, CURATED_LIB, MUSCLES, ALL_EX, TEMPLATES, EQUIPMENT, equipmentOf, migrateProgram, PROGRAM_VERSION, resolveAlias, gymFilter, hiddenCount, GYM_PRESETS, gymCounts, sameGym, typeaheadNames } from "./exercise-library.js";
@@ -766,7 +766,7 @@ const store = {
     const delAll=async refs=>{ for(const part of chunk(refs,450)){ const b=writeBatch(fs); part.forEach(r=>b.delete(r)); await T(b.commit()); } };
     try{
       onStep("reauth");
-      try{ const p=new GoogleAuthProvider(); if(u.email) p.setCustomParameters({login_hint:u.email}); await reauthenticateWithPopup(u,p); }
+      try{ const p=new GoogleAuthProvider(); if(u.email) p.setCustomParameters({login_hint:u.email}); if(isNative()){ const c=await nativeGoogleCredential(); if(!c) throw {code:"auth/popup-closed-by-user"}; await reauthenticateWithCredential(u,GoogleAuthProvider.credential(c.idToken,c.accessToken)); } else await reauthenticateWithPopup(u,p); }
       catch(e){
         console.error(e); const c=e&&e.code;
         return {ok:false,step:"reauth",reason:c==="auth/popup-blocked"||c==="auth/operation-not-supported-in-this-environment"?"popup":c==="auth/user-mismatch"?"mismatch":"cancelled"};
@@ -928,6 +928,13 @@ function signInError(e){
   return t("Couldn't sign in ({code})",{code:c});
 }
 async function signIn(){
+  if(isNative()){
+    const c=await nativeGoogleCredential();
+    if(!c) return toast(t("Sign-in cancelled"));
+    try { await signInWithCredential(auth, GoogleAuthProvider.credential(c.idToken, c.accessToken)); }
+    catch(e){ toast(signInError(e)); }
+    return;
+  }
   const provider=new GoogleAuthProvider(); provider.setCustomParameters({prompt:"select_account"});
   try { await signInWithPopup(auth, provider); }
   catch(e){
@@ -3762,7 +3769,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.matches?.("tr[data-act]")){ e.target.click(); return; } if(e.key==="Enter"){ const c=e.target.closest?.("[data-open]"); if(c&&e.target===c){ state.date=c.dataset.open; go("log"); } } });
 
 try{ state.view=migrateView(localStorage.getItem("ironlog.view")); const tb0=tabOf(state.view); if(tb0) state.tabView[tb0]=state.view; }catch(e){}
-$("#signout").addEventListener("click",()=>{ flushGym(); clearRest(); signOut(auth); });
+$("#signout").addEventListener("click",()=>{ flushGym(); clearRest(); signOut(auth); nativeSignOut(); });
 // Sheets add history entries; restoring the old scroll position when they close would undo
 // go()'s scroll-to-top (e.g. More → Lifts opening halfway down), so the app handles scrolling itself.
 try{ history.scrollRestoration="manual"; }catch(e){}
