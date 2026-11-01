@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "963088337258",
+    "project_id": "gym-logger-85d4c",
+    "storage_bucket": "gym-logger-85d4c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:963088337258:android:a2a99e1aa8ef96cd27bd13",
+        "android_client_info": {
+          "package_name": "app.ironlog"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "963088337258-q80sl7k02lh3vuss40tme0agotk27f2l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.ironlog",
+            "certificate_hash": "734f6a4e786d7baa1f7c4b00e9b5b7f4c92c3a33"
+          }
+        },
+        {
+          "client_id": "963088337258-h4uih7pu9g2ptreqs8nm22lc5rf434id.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtyhAKHDaYOVzUIlhIohx1-dpNm3z2z28"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "963088337258-h4uih7pu9g2ptreqs8nm22lc5rf434id.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
