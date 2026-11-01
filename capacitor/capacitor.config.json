@@ -1,0 +1,15 @@
+{
+  "appId": "app.ironlog",
+  "appName": "Iron Log",
+  "webDir": "www",
+  "backgroundColor": "#F3F5F9",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}
