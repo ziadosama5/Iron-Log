@@ -58,6 +58,8 @@ export const initializeApp = () => ({});
 export const getAuth = () => ({ currentUser: { uid: "u1" } });
 export class GoogleAuthProvider { setCustomParameters() {} }
 export const signInWithPopup = () => Promise.resolve();
+export const signInWithCredential = () => Promise.resolve();
+export const reauthenticateWithCredential = () => { logc("reauth"); return Q.get("reauth") === "fail" ? Promise.reject(new Error("cancelled")) : Promise.resolve(); };
 export const signInWithRedirect = () => Promise.resolve();
 export const getRedirectResult = () => Promise.resolve(null);
 let authCb = null;
