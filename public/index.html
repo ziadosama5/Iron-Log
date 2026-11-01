@@ -627,6 +627,7 @@ import { CARDIO_TYPES, INTENSITIES, ACTIVITY_IDS, ADJUST_MIN, ADJUST_MAX, goalAd
 import { cleanDigits, canonicalBarcode, productUrl, normalizeProduct } from "./barcode.js";
 import { FOODS, searchFoods, portionTotals, mealTotals, mealNumbers, asEntry, makeMyFood, keepOtherServings, recentFoods } from "./food-table.js";
 import { badges, xpSummary, goalProgress, trainingStreak, foodStreak } from "./achievements.js";
+import { APP_VERSION, newerVersion, shouldCheck } from "./app-update.js";
 import { weeklyCounts, weightSeries, weightChange, caloriesWeek, topLifts, prsThisMonth, yearActivity, cacheKey } from "./overview.js";
 import { LIB, CURATED_LIB, MUSCLES, ALL_EX, TEMPLATES, EQUIPMENT, equipmentOf, migrateProgram, PROGRAM_VERSION, resolveAlias, gymFilter, hiddenCount, GYM_PRESETS, gymCounts, sameGym, typeaheadNames } from "./exercise-library.js";
 import { infoFor } from "./exercise-info.js";
@@ -1401,7 +1402,7 @@ function todayCtx(F,w){
 function renderLog(){
   const w = workoutFor(state.date);
   const dateLabel = state.date===today()?t("Today"):fmtDate(state.date);
-  const F={hero:levelHero(),deload:deloadBannerHtml(),hint:lookHintHtml(),journey:(state.days.length||state.serverSynced!==true?"":journeyCard()),
+  const F={hero:levelHero(),deload:deloadBannerHtml(),hint:lookHintHtml()+updateCardHtml(),journey:(state.days.length||state.serverSynced!==true?"":journeyCard()),
     date:`<div class="row">
     <div class="grow"><div class="label">Workout date</div><h2>${dateLabel}</h2></div>
     <input type="date" id="log-date" value="${state.date}" max="${today()}" style="width:auto">
@@ -3305,6 +3306,27 @@ $("#lookpick").addEventListener("close",()=>{
   if(state.view==="log") renderLog();
 });
 const lookHintSeen=()=>{ try{ return localStorage.getItem("ironlog.lookHint")==="1"; }catch(e){ return true; } };
+// Standalone Android app only: a card when the website's version.json names a newer APK. The website never shows it.
+const isApp=()=>!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform());
+const updateSeen=()=>{ try{ return Number(localStorage.getItem("ironlog.updateSeen"))||0; }catch(e){ return 0; } };
+function updateCardHtml(){
+  const u=state.appUpdate;
+  if(!isApp()||!u||u.version<=updateSeen()) return "";
+  return `<div class="card updatecard"><h3>New version available</h3><p class="prev" style="margin:0">A newer Iron Log app is ready to download.</p><div class="row"><button type="button" class="btn primary" data-act="update-open">Open</button><button type="button" class="btn ghost" data-act="update-close">Not now</button></div></div>`;
+}
+async function checkAppUpdate(){
+  if(!isApp()||state.updateChecked) return; state.updateChecked=true;
+  // an update found earlier keeps its card until it is dismissed (the daily check does not repeat it)
+  try{ const old=newerVersion(APP_VERSION,JSON.parse(localStorage.getItem("ironlog.updateFound")||"null")); if(old){ state.appUpdate=old; renderLog(); } }catch(e){}
+  let last=null; try{ last=Number(localStorage.getItem("ironlog.updateCheck")); }catch(e){}
+  if(!shouldCheck(last,Date.now())) return;
+  try{
+    const r=await withTimeout(fetch("https://gym-logger-85d4c.web.app/version.json",{cache:"no-store"}),8000);
+    const u=newerVersion(APP_VERSION,await r.json());
+    try{ localStorage.setItem("ironlog.updateCheck",String(Date.now())); }catch(e){}
+    if(u){ state.appUpdate=u; try{ localStorage.setItem("ironlog.updateFound",JSON.stringify(u)); }catch(e){} renderLog(); }
+  }catch(e){}
+}
 function lookHintHtml(){
   if(savedLook()||lookHintSeen()||state.serverSynced!==true||(!state.days.length&&!state.workouts.length)) return "";
   return `<div class="card lookhint"><h3>New looks</h3><p class="prev" style="margin:0">Try Carbon or Bloom. Your current look stays unless you choose.</p><div class="row"><button type="button" class="btn primary" data-act="look-hint-open">See looks</button><button type="button" class="btn ghost" data-act="look-hint-close">Not now</button></div></div>`;
@@ -3607,6 +3629,8 @@ document.addEventListener("click",e=>{
     case "lp-choose": if(state.lookPick&&state.lookPick.sel) finishLookPick(state.lookPick.sel); break;
     case "lp-classic": finishLookPick("classic"); break;
     case "look-hint-open": openLookPicker(true); break;
+    case "update-open": if(state.appUpdate) window.open(state.appUpdate.url,"_blank","noopener"); break;
+    case "update-close": if(state.appUpdate){ try{ localStorage.setItem("ironlog.updateSeen",String(state.appUpdate.version)); }catch(e){} } renderLog(); break;
     case "look-hint-close": try{ localStorage.setItem("ironlog.lookHint","1"); }catch(e){} renderLog(); break;
     case "set-goal": state.editProfile=true; go("body"); setTimeout(()=>document.getElementById("pf-goalw")?.focus(),0); break;
     case "food-open": case "food-serving": case "food-amount": case "food-add": case "food-more": case "tray-step": case "tray-remove": case "manual-toggle": case "recent-add": case "myfood-new": case "myfood-cancel": case "myfood-edit": case "myfood-save": case "myfood-delete": case "meal-edit": case "scan-open": case "scan-close": case "scan-start": case "scan-dismiss": foodClick(b.dataset.act,b.dataset); break;
@@ -3794,7 +3818,7 @@ function checkNewDay(){
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkNewDay(); else if(scanner.stream){ stopScan(); setScanCamera("off"); setScanMsg(t("Camera stopped.")); } });
 setInterval(checkNewDay,60000);
 try{ state.deletedNote=sessionStorage.getItem("ironlog.deleted")==="1"; sessionStorage.removeItem("ironlog.deleted"); if(state.deletedNote) sessionStorage.removeItem("ironlog.wiping"); }catch(e){}
-store.init(()=>{ renderSoon(); checkBadges(); maybePublish(); refreshFriendNames(); maybeStartJourney(); publishProgress(false); });
+store.init(()=>{ renderSoon(); checkAppUpdate(); checkBadges(); maybePublish(); refreshFriendNames(); maybeStartJourney(); publishProgress(false); });
 })();
 </script>
 </body>

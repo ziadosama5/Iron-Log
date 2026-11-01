@@ -48,6 +48,8 @@ const APP_SHELL = [
   "/social.js",
   "/friends.js",
   "/overview.js",
+  "/app-update.js",
+  "/version.json",
   "/plan-tools.js",
   "/safety.js",
   "/challenges.js",

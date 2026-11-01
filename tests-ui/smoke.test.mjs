@@ -2667,3 +2667,56 @@ test("density: Me folds the rarely used options under one More row in the new lo
     await ctx.close();
   }
 });
+
+// ---- standalone app: the "New version available" card (never on the website)
+const appInit = 'window.Capacitor={isNativePlatform:()=>true};try{if(!sessionStorage.getItem("t")){sessionStorage.setItem("t","1");["updateCheck","updateSeen","updateFound"].forEach(k=>localStorage.removeItem("ironlog."+k))}}catch(e){}';
+const versionRoute = version => async ctx => { await ctx.route("https://gym-logger-85d4c.web.app/version.json", r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ version, url: "https://example.test/release" }) })); };
+
+test("the app shows a card for a newer version, Not now hides it for good, and the card is in Arabic", async () => {
+  const { page, ctx, errors } = await open("lang=ar", undefined, appInit, versionRoute(99));
+  await page.waitForSelector(".updatecard");
+  assert.match(await page.locator(".updatecard h3").textContent(), /إصدار جديد/);
+  await page.locator('.updatecard [data-act="update-close"]').click();
+  assert.equal(await page.locator(".updatecard").count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem("ironlog.updateSeen")), "99");
+  await page.reload(); await page.waitForSelector(".tabbar:not([hidden])"); await page.waitForTimeout(1500);
+  assert.equal(await page.locator(".updatecard").count(), 0, "a dismissed version stays dismissed");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("an update found earlier shows its card again on the next start, even without a new check", async () => {
+  const { page, ctx, errors } = await open("", undefined, appInit, versionRoute(99));
+  await page.waitForSelector(".updatecard");
+  await page.reload(); await page.waitForSelector(".tabbar:not([hidden])");
+  await page.waitForSelector(".updatecard");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("the app shows no card for the same version, and the website never checks or shows one", async () => {
+  const same = await open("", undefined, appInit, versionRoute(3));
+  await same.page.waitForTimeout(1500);
+  assert.equal(await same.page.locator(".updatecard").count(), 0);
+  assert.deepEqual(same.errors, []);
+  await same.ctx.close();
+  let asked = 0;
+  const web = await open("", undefined, 'try{localStorage.removeItem("ironlog.updateCheck")}catch(e){}', async ctx => { await ctx.route("https://gym-logger-85d4c.web.app/version.json", r => { asked++; r.fulfill({ status: 200, contentType: "application/json", body: '{"version":99,"url":"https://example.test/r"}' }); }); });
+  await web.page.waitForTimeout(1500);
+  assert.equal(asked, 0, "the website does not ask");
+  assert.equal(await web.page.locator(".updatecard").count(), 0);
+  await web.ctx.close();
+});
+
+test("a broken or unreachable version.json shows nothing and breaks nothing", async () => {
+  const bad = await open("", undefined, appInit, async ctx => { await ctx.route("https://gym-logger-85d4c.web.app/version.json", r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "{not json" })); });
+  await bad.page.waitForTimeout(1500);
+  assert.equal(await bad.page.locator(".updatecard").count(), 0);
+  assert.deepEqual(bad.errors, []);
+  await bad.ctx.close();
+  const off = await open("", undefined, appInit, async ctx => { await ctx.route("https://gym-logger-85d4c.web.app/version.json", r => r.abort()); });
+  await off.page.waitForTimeout(1500);
+  assert.equal(await off.page.locator(".updatecard").count(), 0);
+  assert.deepEqual(off.errors, []);
+  await off.ctx.close();
+});
