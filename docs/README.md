@@ -32,9 +32,13 @@ Each improvement was designed first (spec), then broken into tasks (plan), built
 | 23 | Injuries / exercises to avoid (7 body areas, joint table for all 183 exercises, avoid list, filtered suggestions and generated week, warnings) | [spec](superpowers/specs/2026-10-24-injuries-design.md) | [plan](superpowers/plans/2026-10-24-injuries.md) | sw v46 |
 | 24 | Deload suggestions (banner after 6 weeks or 3 stalled lifts, 7-day deload week with lighter advice, deload sessions kept out of Last time and stalls) | [spec](superpowers/specs/2026-10-25-deload-design.md) | [plan](superpowers/plans/2026-10-25-deload.md) | sw v47 |
 
-| 25 | Workout screen 2.0 and the Carbon / Bloom looks (GIF demo on the card, tick rows, why line, first-launch look picker, offline pictures) | [spec](superpowers/specs/2026-10-31-workout-screen-2-design.md) | [plan](superpowers/plans/2026-10-31-workout-screen-2.md) | not deployed (branch `workout-screen-2`) |
+| 25 | Workout screen 2.0 and the Carbon / Bloom looks (GIF demo on the card, tick rows, why line, first-launch look picker, offline pictures) | [spec](superpowers/specs/2026-10-31-workout-screen-2-design.md) | [plan](superpowers/plans/2026-10-31-workout-screen-2.md) | deployed (merged into main) |
 
-| 26 | Exercise library expansion (1,131 dataset exercises with exact GIFs, Arabic names, joint tags, search, lazy How-to) | [spec](superpowers/specs/2026-11-01-library-expansion-design.md) | [plan](superpowers/plans/2026-11-01-library-expansion.md) | not deployed (branch `library-expansion`) |
+| 26 | Exercise library expansion (1,131 dataset exercises with exact GIFs, Arabic names, joint tags, search, lazy How-to) | [spec](superpowers/specs/2026-11-01-library-expansion-design.md) | [plan](superpowers/plans/2026-11-01-library-expansion.md) | deployed (merged into main) |
+
+| 28a | Standalone Android app (Capacitor, all pictures inside, native Google sign-in, update notice) | [spec](superpowers/specs/2026-11-01-standalone-apk-design.md) | [plan](superpowers/plans/2026-11-01-standalone-apk.md) | site deployed (sw v55); APK built, waiting for the owner's phone test and GitHub upload (branch `standalone-prep`) |
+
+Latest state and what to do next: [checkpoint-2026-11-01.md](checkpoint-2026-11-01.md).
 
 Roadmap after it (standalone APK, Health Connect, data layer, openGym feature backlog): [standalone-health-data-roadmap](superpowers/specs/2026-10-31-standalone-health-data-roadmap.md).
 
