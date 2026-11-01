@@ -20,11 +20,11 @@ const screens = [
 ];
 const out = [];
 for (const look of ["carbon", "bloom"]) for (const theme of ["dark", "light"]) for (const lang of ["en", "ar"]) {
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: "block" });
+  const ctx = await b.newContext({ viewport: { width: +(process.env.W || 360), height: 780 }, serviceWorkers: "block" });
   await ctx.addInitScript('try{localStorage.setItem("ironlog.journey","skip")}catch(e){}');
   for (const [name, clicks, extra = ""] of screens) {
     // a sheet screen starts from a clean phone: an earlier screen may already have started today's workout
-    const own = /sheet|addexercise/.test(name), c2 = own ? await b.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: "block" }) : ctx;
+    const own = /sheet|addexercise/.test(name), c2 = own ? await b.newContext({ viewport: { width: +(process.env.W || 360), height: 780 }, serviceWorkers: "block" }) : ctx;
     if (own) await c2.addInitScript('try{localStorage.setItem("ironlog.journey","skip")}catch(e){}');
     const p = await c2.newPage();
     await p.goto(`http://localhost:${PORT}/?friends=1&ch=1&mine=1&look=${look}&theme=${theme}&lang=${lang}${extra}`);
