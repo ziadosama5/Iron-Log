@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALL_EX, isCurated } from "../public/exercise-library.js";
-import { BW_STATIONS, bwDefault, isHold, bwFor, cleanBodyweight, loadKg, bwScore, bestBwSet, formatLoad } from "../public/bodyweight.js";
+import { BW_STATIONS, bwDefault, bwApplies, isHold, bwFor, cleanBodyweight, loadKg, bwScore, bestBwSet, formatLoad } from "../public/bodyweight.js";
+
+test("bwApplies: the Bodyweight switch only where it can apply", () => {
+  assert.equal(bwApplies("Bench Press", false), false, "a barbell lift is weighted, so no switch");
+  assert.equal(bwApplies("Barbell Row", false), false);
+  assert.equal(bwApplies("Pull-up", false), true, "a bodyweight library exercise");
+  assert.equal(bwApplies("My weird move", false), true, "a typed custom exercise");
+  assert.equal(bwApplies("Bench Press", true), true, "already on: the person can switch it back");
+  assert.equal(bwApplies(undefined, false), true, "no name = not in the library");
+});
 
 const PINNED = ["Push-up", "Chest Dip", "Incline Push-up", "Decline Push-up", "Pull-up", "Chin-up", "Back Extension", "Wide-grip Pull-up", "Assisted Pull-up",
   "Dip", "Bench Dip", "Diamond Push-up", "Step-up", "Bodyweight Squat", "Sissy Squat", "Wall Sit", "Glute Bridge", "Glute-Ham Raise", "Donkey Kick",

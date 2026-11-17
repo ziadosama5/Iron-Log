@@ -620,7 +620,7 @@ import { prefillFor, restFor, startRest, adjustRest, remaining, restPhase, fmtCl
 import { cleanBackupItems } from "./backup.js";
 import { cleanDeload, deloadDate, deloadFlag, canSuggest, stalledLifts, activeDeload, suggestDeload, deloadAdvice, DISMISS_DAYS, DELOAD_DAYS } from "./deload.js";
 import { AREAS, AREA_EN, cleanAvoid, avoidFilter, avoidedBecause, hiddenAvoidCount, hasAvoid } from "./injuries.js";
-import { cleanBodyweight, bwFor, bwDefault, isHold, formatLoad, loadKg, bwScore, bestBwSet, legacyBodyweight } from "./bodyweight.js";
+import { cleanBodyweight, bwFor, bwDefault, bwApplies, isHold, formatLoad, loadKg, bwScore, bestBwSet, legacyBodyweight } from "./bodyweight.js";
 import { workingSets, liftNames, applyPendingTargets, targetFor, defaultTarget, stepFor, suggestNext, plannedRows, whyFor, cleanTargets, SET_TYPES, setType, kOf, isWorking, countedSets, volumeSets, exerciseSessions } from "./progression.js";
 import { themeAttr, sortTips, withWeight, visibleItems, settingsDoc, showGymHint, daysSince, initialsOf, avatarHue } from "./ui-helpers.js";
 import { CARDIO_TYPES, INTENSITIES, ACTIVITY_IDS, ADJUST_MIN, ADJUST_MAX, goalAdjustment, explainTarget, weightOn, cardioKcal, exerciseKcal, bmrFor, dayEnergy } from "./energy.js";
@@ -1533,7 +1533,7 @@ function focusCard(w, ei){
     lastHtml:last?`<div class="prev">${t("Last time ({d}):",{d:fmtDate(last.date)})} <b class="num">${last.sets.map(s=>(bw?formatLoad(s.w,t("BW")):kg(s.w))+"×"+s.r).join(" · ")}</b></div>`:`<div class="prev">First time logging this one.</div>`,
     targetHtml:targetBlock(e.ex,target,sug,ei,hold,whyText(whyFor({last:last&&last.sets,target,sug,bw,hold,deload:!!dlOn}))),
     advice:adviceText(sug), why:whyText(whyFor({last:last&&last.sets,target,sug,bw,hold,deload:!!dlOn})), target,
-    bwHtml:`<div class="row" style="gap:8px"><button type="button" class="chip" data-act="bw-toggle" data-ei="${ei}" aria-pressed="${bw}"${e.sets.length?" disabled":""}>${t("Bodyweight")}</button>${e.sets.length?`<span class="prev">${t("Switch before your first set")}</span>`:""}</div>`,
+    bwHtml:!bwApplies(e.ex,bw)?"":`<div class="row" style="gap:8px"><button type="button" class="chip" data-act="bw-toggle" data-ei="${ei}" aria-pressed="${bw}"${e.sets.length?" disabled":""}>${t("Bodyweight")}</button>${e.sets.length?`<span class="prev">${t("Switch before your first set")}</span>`:""}</div>`,
     weightHtml:`<div class="stack" style="gap:4px"><span class="label">${t(bw?"Extra weight · kg":"Weight · kg")}</span>${bw?`<span class="prev">${t("0 = your body. Negative = assisted.")}</span>`:""}
         <div class="bigstep"><button data-act="step" data-f="w" data-d="-2.5" data-ei="${ei}" aria-label="Minus 2.5 kg">−</button><input id="w-${ei}" inputmode="${bw?"text":"decimal"}" value="${d.w}" data-f="w" data-ex="${esc(e.ex)}" aria-label="${esc(t(bw?"Extra weight in kg":"Weight in kg"))}"><button data-act="step" data-f="w" data-d="2.5" data-ei="${ei}" aria-label="Plus 2.5 kg">+</button></div></div>`,
     repsHtml:`<div class="stack" style="gap:4px"><span class="label">${t(hold?"Seconds":"Reps")}</span>

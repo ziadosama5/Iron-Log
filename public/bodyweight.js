@@ -16,6 +16,14 @@ export function bwDefault(name) {
   return !!eq && eq.every(id => BW_STATIONS.includes(id));
 }
 
+// Whether the Bodyweight switch is worth showing: it is on already (so it can be switched back), or the exercise is a bodyweight one,
+// or it is not in the library (a typed custom exercise, which may be either). A weighted library lift gets no switch.
+export function bwApplies(name, on) {
+  if (on === true) return true;
+  if (bwDefault(name)) return true;
+  return !equipmentOf(String(name ?? ""));
+}
+
 // Isometric holds: their "reps" are seconds.
 export const isHold = name => /plank|wall sit/i.test(String(name ?? "")) || CATALOG_HOLDS.has(String(name ?? "").toLowerCase());   // plus every stretch, mobility, cardio and hold exercise of the dataset
 
