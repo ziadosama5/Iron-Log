@@ -518,10 +518,6 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
 .exrow-wrap{position:relative}
 .exrow-wrap .exrow .meta{margin-inline-end:34px}
 .exrow-wrap .infobtn{position:absolute;inset-inline-end:26px;top:50%;margin:0;transform:translateY(-50%)}
-.chipgrp{display:inline-flex;align-items:center}
-.chipgrp .infobtn{padding:2px 4px;margin:0;position:relative}
-.chipgrp .infobtn::after{content:"";position:absolute;inset:-10px -4px}
-.chipgrp .infobtn .ib{width:20px;height:20px;font-size:12px}
 </style>
 </head>
 <body>
@@ -656,7 +652,7 @@ import { installBackButton, isNative, nativeGoogleCredential, nativeSignOut } fr
 installBackButton();
 if(isNative()) { const r=document.getElementById("pics-row"); if(r) r.style.display="none"; } // every picture is already inside the app
 import { weeklyCounts, weightSeries, weightChange, caloriesWeek, topLifts, prsThisMonth, yearActivity, cacheKey } from "./overview.js";
-import { LIB, CURATED_LIB, isCurated, MUSCLES, ALL_EX, TEMPLATES, EQUIPMENT, equipmentOf, migrateProgram, PROGRAM_VERSION, resolveAlias, gymFilter, hiddenCount, GYM_PRESETS, gymCounts, sameGym, typeaheadNames } from "./exercise-library.js";
+import { LIB, CURATED_LIB, isCurated, MUSCLES, ALL_EX, TEMPLATES, EQUIPMENT, equipmentOf, migrateProgram, PROGRAM_VERSION, resolveAlias, gymFilter, hiddenCount, GYM_PRESETS, gymCounts, sameGym } from "./exercise-library.js";
 import { infoFor } from "./exercise-info.js";
 import { gifUrl, stillUrl, gifUrls, stillUrls } from "./exercise-gifs.js";
 import { searchExercises, rankForContext } from "./exercise-search.js";
@@ -691,7 +687,7 @@ const same = (a,b) => a.toLowerCase()===b.toLowerCase();
 
 const freshChallenges=()=>({loaded:false,docs:[],progress:{},open:null,last:{},lastAt:{},form:null,confirm:null});
 const freshFriends=()=>({report:null,loaded:false,docs:[],blocks:[],data:{},open:null,confirm:null,renamed:false,q:"",found:null});
-let state = { challenges:freshChallenges(), del:null, deletedNote:false, journey:null, journeyShown:false, gymStatus:null, gymConfirmClear:false, gymEdit:null, showAllGym:false, friends:freshFriends(), share:{loaded:false,profile:null,busy:false,last:null,lastAt:0}, showAllEx:{}, showMore:{}, myFoods:[], workouts:[], days:[], body:[], profile:{}, view:"log", tabView:{}, date:today(), bdate:today(), metric:"weight", progressEx:null, confirmDel:null, editDay:null, confirmReset:false, confirmDayDel:null, pickDay:false, editProfile:false, authed:false, setup:false, settings:{rest:{}}, food:{}, cardioDraft:{type:"treadmill",min:"20",intensity:"moderate",kcal:""}, cdate:today(), mealDraft:freshMealDraft(), rest:null, editSet:null };
+let state = { challenges:freshChallenges(), del:null, deletedNote:false, journey:null, journeyShown:false, gymStatus:null, gymConfirmClear:false, gymEdit:null, showAllGym:false, friends:freshFriends(), share:{loaded:false,profile:null,busy:false,last:null,lastAt:0}, showMore:{}, myFoods:[], workouts:[], days:[], body:[], profile:{}, view:"log", tabView:{}, date:today(), bdate:today(), metric:"weight", progressEx:null, confirmDel:null, editDay:null, confirmReset:false, confirmDayDel:null, pickDay:false, editProfile:false, authed:false, setup:false, settings:{rest:{}}, food:{}, cardioDraft:{type:"treadmill",min:"20",intensity:"moderate",kcal:""}, cdate:today(), mealDraft:freshMealDraft(), rest:null, editSet:null };
 const ui = {};
 const KIND_LABEL={normal:"Normal",warmup:"Warm-up",drop:"Drop set"};   // set types: see progression.js
 
@@ -1536,8 +1532,8 @@ function focusCard(w, ei){
   const left=editSi>=0?0:plannedRows(target,e.sets,dlOn&&dAdv?dAdv.sets:undefined);   // working sets of the target still to do (none while a set is being edited)
   let runBest=best;
   const nx = nextUnfinished(entries, ei), aw=avoidWarn(e.ex);
-  const rows=e.sets.map((s,si)=>{ const wk=isWorking(s), est=wk&&!bw?e1rm(s.w,s.r):0, score=wk?(bw?bwScore(s):e1rm(s.w,s.r)):0, ty=setType(s); const isPr=score>0&&score>runBest&&best>0; if(score>runBest) runBest=score;   // only normal sets can be a PR
-    return {si,n:si+1,w:bw?formatLoad(s.w,t("BW")):kg(s.w),r:s.r,est:est?kg(Math.round(est*10)/10):"–",pr:isPr,kind:ty,kindLabel:ty==="normal"?"":t(KIND_LABEL[ty]),editing:si===editSi}; });
+  const rows=e.sets.map((s,si)=>{ const wk=isWorking(s), score=wk?(bw?bwScore(s):e1rm(s.w,s.r)):0, ty=setType(s); const isPr=score>0&&score>runBest&&best>0; if(score>runBest) runBest=score;   // only normal sets can be a PR
+    return {si,n:si+1,w:bw?formatLoad(s.w,t("BW")):kg(s.w),r:s.r,pr:isPr,kind:ty,kindLabel:ty==="normal"?"":t(KIND_LABEL[ty]),editing:si===editSi}; });
   // The set list: logged rows, the open row (the next set, or the logged set being edited, opened in place: values, type and the Log button together), then quiet previews of the sets still planned.
   const stepBox=(f,label,dec,inc,val,mode,decLabel,incLabel,inLabel)=>`<div class="ostep"><span class="label">${esc(label)}</span><div class="bigstep"><button type="button" data-act="step" data-f="${f}" data-d="${-dec}" data-ei="${ei}" aria-label="${esc(decLabel)}">−</button><input id="${f}-${ei}" inputmode="${mode}" value="${esc(val)}" data-f="${f}" data-ex="${esc(e.ex)}" aria-label="${esc(inLabel)}"><button type="button" data-act="step" data-f="${f}" data-d="${inc}" data-ei="${ei}" aria-label="${esc(incLabel)}">+</button></div></div>`;
   const openRow=(n,si)=>`<li class="srow open${si>=0?" editing":""}" id="openset"><div class="ohead"><b class="osn">${esc(t("Set {n}",{n}))}</b><div class="kseg" role="group" aria-label="${esc(t("Set type"))}">${SET_TYPES.map(ty=>`<button type="button" data-act="set-kind" data-k="${ty}" aria-pressed="${kind===ty}">${esc(t(KIND_LABEL[ty]))}</button>`).join("")}</div></div>
@@ -1547,7 +1543,7 @@ function focusCard(w, ei){
         :`<button type="button" class="btn primary" data-act="add-set" data-ei="${ei}"><span aria-hidden="true">✓ </span>${t("Log set {n}",{n})}</button>`}</li>`;
   const loggedRow=r=>`<li class="srow"><button type="button" class="smain" data-act="edit-set" data-ei="${ei}" data-si="${r.si}" aria-label="${esc(t("Edit set {n}",{n:r.n}))}"><span class="num">${r.n}</span><span class="sval">${esc(plannedValue({w:e.sets[r.si].w,r:r.r},bw,hold))}</span>${r.kind==="normal"?"":`<span class="settag">${esc(r.kindLabel)}</span>`}${r.pr?'<span class="pr">PR</span>':""}</button><button type="button" class="sdel" data-act="rm-set" data-ei="${ei}" data-si="${r.si}" aria-label="${esc(t("Delete set {n}",{n:r.n}))}">✕</button></li>`;
   const planRows=Array.from({length:Math.max(0,left-1)},(_,i)=>{ const n=e.sets.length+i+2; return `<li class="srow plan" aria-disabled="true"><span class="num">${n}</span><span class="sval">${esc(plannedValue(d,bw,hold))}</span></li>`; }).join("");
-  const setsHtml=`<ol class="sets" aria-label="${esc(t("Sets"))}">${rows.map(r=>r.editing?openRow(r.n,r.si):loggedRow(r)).join("")}${editSi>=0?"":openRow(e.sets.length+1,-1)+planRows}</ol>`;
+  const setsHtml=`<ol class="sets" data-bw="${bw?1:0}" data-hold="${hold?1:0}" aria-label="${esc(t("Sets"))}">${rows.map(r=>r.editing?openRow(r.n,r.si):loggedRow(r)).join("")}${editSi>=0?"":openRow(e.sets.length+1,-1)+planRows}</ol>`;
   const why=whyText(whyFor({last:last&&last.sets,target,sug,bw,hold,deload:!!dlOn}));
   const optsOpen=state.targetEdit===e.ex||state.optsOpen===e.ex;
   const bwSwitch=!bwApplies(e.ex,bw)?"":`<div class="row" style="gap:8px"><button type="button" class="chip" data-act="bw-toggle" data-ei="${ei}" aria-pressed="${bw}"${e.sets.length?" disabled":""}>${t("Bodyweight")}</button>${e.sets.length?`<span class="prev">${t("Switch before your first set")}</span>`:""}</div>`;
@@ -1597,8 +1593,9 @@ function exPickCtx(){
   const P=state.exPick||{mode:"workout"};
   if(P.mode==="workout"){
     const w=workoutFor(state.date), day=w&&dayById(w.dayId);
-    const muscles=day?day.focus.slice():[...new Set((w?w.entries:[]).map(e=>muscleOf(e.ex)).filter(Boolean))];
-    return {P,muscles,have:(w?w.entries:[]).map(e=>e.ex),title:t("Add an exercise"),free:!day};
+    let muscles=day?day.focus.slice():[];
+    if(!muscles.length) muscles=[...new Set((w?w.entries:[]).map(e=>muscleOf(e.ex)).filter(Boolean))];   // a free workout, or a day with no focus tags: the muscles already in it
+    return {P,muscles,have:(w?w.entries:[]).map(e=>e.ex),title:t("Add an exercise"),free:!day||!day.focus.length};
   }
   const d=dayById(P.dayId)||{focus:[],exercises:[]};
   let muscles=d.focus.slice(), title=t("Add an exercise");
@@ -1631,8 +1628,12 @@ function exResultsHtml(){
   const focus=tab==="All"?C.muscles:[tab], R=rankForContext(found,{muscleOf,focus,curated:isCurated});
   const lq=q.toLowerCase(), exact=R.other.filter(n=>n.toLowerCase()===lq||nameOf("ex",n).toLowerCase()===lq);   // a name typed in full always comes first, whatever its muscle
   if(exact.length){ R.inFocus=[...exact,...R.inFocus]; R.other=R.other.filter(n=>!exact.includes(n)); }
+  // A library exercise typed in full that the filters hide (or that is already in the list) is never "not found".
+  const lib=ALL_EX.find(n=>n.toLowerCase()===lq||nameOf("ex",n).toLowerCase()===lq), inHave=!!lib&&have.has(lib.toLowerCase()), hidden=!!lib&&!inHave&&!found.includes(lib);
   let h="";
-  if(!found.length) h+=`<p class="prev exres-none">${t("No exercise found")}</p>`;
+  if(inHave) h+=`<p class="prev exres-none">${t(C.P.mode==="workout"?"Already in this workout":"Already on this day")}</p>`;
+  else if(hidden) h+=`<div class="exres-list">${exRowHtml(lib)}</div><p class="prev">${t(avoidFilter([lib],activeAvoid()).length?"Not in your gym":"You avoid this")}</p>`;
+  else if(!found.length) h+=`<p class="prev exres-none">${t("No exercise found")}</p>`;
   const vis=R.inFocus.slice(0,S.n);
   if(vis.length) h+=list(vis)+(R.inFocus.length>vis.length?more(t("Show more ({n})",{n:R.inFocus.length-vis.length}),"ex-search-more"):"");
   if(R.other.length){
@@ -3516,7 +3517,13 @@ function go(view){ const tb0=tabOf(view); if(tb0&&tb0!=="today"&&!tabEntry){ try
 
 let renameTimer=null;
 document.addEventListener("input",e=>{
-  const r=e.target; if(r.dataset&&r.dataset.actChange==="rename"){ clearTimeout(renameTimer); renameTimer=setTimeout(()=>{ const v=r.value.trim(); if(v&&dayById(r.dataset.id)&&dayById(r.dataset.id).name!==v) editDays(ds=>{ ds.find(d=>d.id===r.dataset.id).name=v; },{quiet:true}); },700); } const t=e.target; if(t.id==="meal-kcal") state.mealDraft.kcal=t.value; if(t.id==="meal-protein") state.mealDraft.protein=t.value; if(t.id==="meal-name") state.mealDraft.name=t.value; if(t.id==="cardio-min") state.cardioDraft.min=t.value; if(t.id==="cardio-kcal") state.cardioDraft.kcal=t.value; if(t.dataset.f&&t.dataset.ex!=null){ (ui[t.dataset.ex]||={w:"",r:""})[t.dataset.f]=t.value; } });
+  const r=e.target; if(r.dataset&&r.dataset.actChange==="rename"){ clearTimeout(renameTimer); renameTimer=setTimeout(()=>{ const v=r.value.trim(); if(v&&dayById(r.dataset.id)&&dayById(r.dataset.id).name!==v) editDays(ds=>{ ds.find(d=>d.id===r.dataset.id).name=v; },{quiet:true}); },700); } const t=e.target; if(t.id==="meal-kcal") state.mealDraft.kcal=t.value; if(t.id==="meal-protein") state.mealDraft.protein=t.value; if(t.id==="meal-name") state.mealDraft.name=t.value; if(t.id==="cardio-min") state.cardioDraft.min=t.value; if(t.id==="cardio-kcal") state.cardioDraft.kcal=t.value; if(t.dataset.f&&t.dataset.ex!=null){ (ui[t.dataset.ex]||={w:"",r:""})[t.dataset.f]=t.value; syncPlanned(t); } });
+// The quiet preview rows follow the steppers: they show what the open row would log.
+function syncPlanned(inp){
+  const ol=inp.closest&&inp.closest("ol.sets"); if(!ol) return;
+  const txt=plannedValue(ui[inp.dataset.ex],ol.dataset.bw==="1",ol.dataset.hold==="1");
+  ol.querySelectorAll("li.srow.plan .sval").forEach(el=>{ el.textContent=txt; });
+}
 document.addEventListener("toggle",e=>{ const el=e.target; if(el&&el.classList&&el.classList.contains("exopts")) state.optsOpen=el.open?el.dataset.ex:null; },true);   // the Options fold stays as the person left it across redraws
 document.addEventListener("change",e=>{
   const t=e.target;
@@ -3729,7 +3736,7 @@ document.addEventListener("click",e=>{
     case "ex-pick": pickExercise(b.dataset.name); break;
     case "ex-search-more": exSearchState().n+=8; redrawPicker(); break;
     case "ex-other": exSearchState().other=true; redrawPicker(); break;
-    case "ex-tab": { const S=exSearchState(); S.tab=b.dataset.m; S.n=8; S.other=false; redrawPicker(); break; }
+    case "ex-tab": { const S=exSearchState(); S.tab=b.dataset.m; S.n=8; S.other=false; redrawPicker(); const again=[...document.querySelectorAll('#ex-tabs [data-act="ex-tab"]')].find(x=>x.dataset.m===b.dataset.m); if(again) again.focus(); break; }
     case "journey-open":{ const ps=$("#plansheet"); if(ps.open){ let done=false; const open2=()=>{ if(done) return; done=true; openJourney(false); }; window.addEventListener("popstate",open2,{once:true}); setTimeout(open2,400); closeSheet("#plansheet"); } else openJourney(false); break; }
     case "ch-new": case "ch-form-cancel": case "ch-weeks": case "ch-start": case "ch-friend": case "ch-to-friends": case "ch-create": case "ch-open": case "ch-back": case "ch-accept": case "ch-decline": case "ch-confirm": case "ch-no": case "ch-leave-yes": case "ch-delete-yes": chClick(b.dataset.act,b.dataset); break;
     case "delete-open": state.del=null; go("delete"); break;
@@ -3907,6 +3914,9 @@ document.addEventListener("pointerdown",e=>{
 document.addEventListener("pointermove",e=>{ if(drag&&e.pointerId===drag.pid){ drag.y=e.clientY; e.preventDefault(); } });
 document.addEventListener("pointerup",e=>{ if(drag&&e.pointerId===drag.pid){ drag.y=e.clientY; dragLayout(drag); dragEnd(true); } });
 document.addEventListener("pointercancel",e=>{ if(drag&&e.pointerId===drag.pid) dragEnd(false); });
+// Safeguards: a drag can never stay stuck (capture lost, app sent to the background).
+document.addEventListener("lostpointercapture",e=>{ if(drag&&e.pointerId===drag.pid) dragEnd(false); },true);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&drag) dragEnd(false); });
 document.addEventListener("keydown",e=>{
   const h=e.target.closest&&e.target.closest('.draghandle[data-drag="ex"]'); if(!h||(e.key!=="ArrowUp"&&e.key!=="ArrowDown")) return;
   e.preventDefault();

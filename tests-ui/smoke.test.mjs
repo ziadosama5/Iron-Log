@@ -1903,6 +1903,12 @@ test("set list: the open row holds the steppers and Log, the other target sets a
   assert.equal(await openRow(page).count(), 1);
   assert.equal(await planned(page).count(), n - 1, "the open row is the first planned set");
   assert.equal(await page.locator('#open-card .srow.plan [data-act]').count(), 0, "previews have no button");
+  if (n > 1) {   // the previews follow the steppers
+    const w0 = parseFloat(await page.locator("#w-0").inputValue());
+    await page.locator('#open-card [data-act="step"][data-f="w"][data-d="2.5"]').click();
+    const shown = await planned(page).first().locator(".sval").innerText();
+    assert.ok(shown.includes(String(w0 + 2.5)), "preview shows the new weight: " + shown + " vs " + (w0 + 2.5));
+  }
   assert.equal(await page.locator('#open-card [data-act="add-set"]').count(), 1, "one Log button");
   assert.equal(await openRow(page).locator("#w-0").count() + await openRow(page).locator("#r-0").count() + await logBtn(page).count(), 3, "steppers and Log sit in the same row");
   assert.equal((await logBtn(page).innerText()).replace(/\s+/g, " ").trim(), "✓ Log set 1");
@@ -2448,6 +2454,31 @@ test("search: the gym filter applies (bodyweight only hides machine and barbell 
   const names = await resRows(page).evaluateAll(els => els.map(e => e.dataset.name));
   assert.ok(!names.includes("Smith Machine Full Squat") && !names.includes("Front Squat"), "no equipment squats: " + names.slice(0, 6));
   assert.ok(names.length >= 1);
+  await ctx.close();
+});
+
+test("search: an exercise typed in full that the gym hides still shows a row, one already in the workout says so", async () => {
+  const { page, ctx } = await open("gym=%5B%5D", undefined, undefined, gifHost);
+  await startPush(page); await openAddSheet(page);
+  await searchBox(page).fill("Front Squat");
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#exsheet .exres[data-name="Front Squat"]').count(), 1, "the hidden exercise is offered");
+  assert.ok((await page.locator("#exsheet #ex-results").innerText()).includes("Not in your gym"));
+  assert.equal(await page.locator("#exsheet .exres-none").count(), 0);
+  await page.locator('#exsheet .exres[data-name="Front Squat"]').click(); await page.waitForTimeout(400);
+  await openAddSheet(page);
+  await searchBox(page).fill("Front Squat"); await page.waitForTimeout(200);
+  assert.ok((await page.locator("#exsheet #ex-results").innerText()).includes("Already in this workout"));
+  await ctx.close();
+});
+
+test("picker: tapping a muscle tab keeps the keyboard focus on that tab", async () => {
+  const { page, ctx } = await open("", undefined, undefined, gifHost);
+  await startPush(page); await openAddSheet(page);
+  const tabs = page.locator('#exsheet [data-act="ex-tab"]');
+  const last = tabs.last(), m = await last.getAttribute("data-m");
+  await last.click(); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.m), m);
   await ctx.close();
 });
 
