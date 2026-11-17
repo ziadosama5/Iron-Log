@@ -1389,8 +1389,11 @@ test("injuries: suggestions leave out what loads an avoided area and say so; Sho
   const { page, ctx } = await open(AVOID_WRIST);
   await startPush(page);
   await openExSheet(page);
-  await exSearch(page, "incline barbell press");
+  await exSearch(page, "incline barbell");
   assert.ok(!(await exNames(page)).includes("Incline Barbell Press"), "it loads the wrist");
+  await exSearch(page, "incline barbell press");
+  assert.ok((await exNames(page)).includes("Incline Barbell Press"), "the exact name still finds it, so it can be added on purpose");
+  assert.ok((await page.locator("#exsheet").innerText()).includes("You avoid this"));
   await exSearch(page, "machine chest press");
   assert.ok((await exNames(page)).includes("Machine Chest Press"), "it does not");
   assert.ok(/injur/i.test(await page.locator("#exsheet").innerText()));
@@ -1442,7 +1445,7 @@ test("injuries: tapping an area presses its chip, counts the hidden exercises, a
   assert.equal(await areaChip(page, "wrist").getAttribute("aria-pressed"), "true");
   assert.ok(/\d+ exercises hidden/i.test(await page.locator("#view-gym").innerText()));
   await tab(page, "today"); await startPush(page); await openExSheet(page);
-  await exSearch(page, "incline barbell press");
+  await exSearch(page, "incline barbell");
   assert.ok(!(await exNames(page)).includes("Incline Barbell Press"));
   await page.locator('#exsheet [data-act="sheet-close"]').first().click();
   await openGym(page);
