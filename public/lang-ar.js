@@ -109,7 +109,7 @@ export const AR = {
     "No exercises yet. Tap Edit day to add some.": "لا توجد تمارين بعد. اضغط تعديل اليوم لإضافة تمارين.",
     "Train this day": "تدرّب على هذا اليوم", "Day name": "اسم اليوم", "Train on": "التدريب في", "Currently {name}": "حالياً: {name}",
     "Muscles trained": "العضلات المدرَّبة", "Exercises, in order": "التمارين بالترتيب",
-    "Move {name} up": "نقل {name} لأعلى", "Move {name} down": "نقل {name} لأسفل", "Remove {name}": "حذف {name}",
+    "Drag to reorder {name}": "اسحب لإعادة ترتيب {name}", "Remove {name}": "حذف {name}",
     "Tap suggestions below or type an exercise.": "اضغط على الاقتراحات بالأسفل أو اكتب تمريناً.",
     "Suggestions": "اقتراحات", "Pick the muscles this day trains to get exercise suggestions.": "اختر العضلات التي يدربها هذا اليوم لتظهر لك اقتراحات التمارين.",
     "Type any exercise": "اكتب أي تمرين", "Move day up": "نقل اليوم لأعلى", "Move day down": "نقل اليوم لأسفل",

@@ -1517,6 +1517,34 @@ test("injuries: the Days editor and the day card mark avoided exercises, and not
   await ctx.close();
 });
 
+test("Edit day: dragging the last exercise by its handle to the top reorders the list, and the arrow keys move one place", async () => {
+  const { page, ctx } = await open();
+  await tab(page, "plan");
+  await page.waitForSelector('#view-days [data-act="edit-day"]');
+  await page.locator('#view-days [data-act="edit-day"][data-id="d1"]').first().click();
+  const names = () => page.locator("#view-days .exlist li .t").allInnerTexts();
+  const before = await names();
+  assert.ok(before.length >= 3);
+  assert.equal(await page.locator('#view-days [data-act="mv"]').count(), 0, "the up/down buttons are gone");
+  const handles = page.locator("#view-days .exlist .draghandle");
+  await handles.nth(before.length - 1).scrollIntoViewIfNeeded();
+  const last = await handles.nth(before.length - 1).boundingBox(), first = await handles.nth(0).boundingBox();
+  await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width / 2, (last.y + first.y) / 2, { steps: 4 });
+  await page.mouse.move(first.x + first.width / 2, first.y - 4, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  assert.deepEqual(await names(), [before[before.length - 1], ...before.slice(0, -1)]);
+  await handles.nth(0).focus();
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(100);
+  const after = await names();
+  assert.deepEqual(after.slice(0, 2), [before[0], before[before.length - 1]]);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.k), "1", "focus stays on the moved handle");
+  await ctx.close();
+});
+
 test("injuries: the exercise info sheet explains why, and an exercise avoided by name says so", async () => {
   const { page, ctx } = await open(AVOID_WRIST);
   await startPush(page);

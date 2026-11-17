@@ -361,3 +361,17 @@ test("mergeProfile stores the plan answers, keeps old ones when none are given, 
   assert.deepEqual(mergeProfile({ goal: "muscle", plan }, { goal: "muscle", plan: { days: 4 } }).plan, plan, "an incomplete plan changes nothing");
   assert.deepEqual(mergeProfile({ goal: "muscle", plan }, { goal: "muscle", plan: { days: 5, experience: "advanced", family: "bro" } }).plan, { days: 5, experience: "advanced", family: "bro" });
 });
+
+import { moveItem } from "../public/plan-tools.js";
+test("moveItem returns a new array with the item moved, clamped, and ignores bad indexes", () => {
+  const l = ["a", "b", "c", "d"];
+  assert.deepEqual(moveItem(l, 3, 0), ["d", "a", "b", "c"]);
+  assert.deepEqual(moveItem(l, 0, 2), ["b", "c", "a", "d"]);
+  assert.deepEqual(moveItem(l, 1, 99), ["a", "c", "d", "b"]);
+  assert.deepEqual(moveItem(l, 2, -5), ["c", "a", "b", "d"]);
+  assert.deepEqual(moveItem(l, 2, 2), l);
+  assert.deepEqual(moveItem(l, 9, 0), l);
+  assert.deepEqual(moveItem(l, -1, 0), l);
+  assert.notEqual(moveItem(l, 9, 0), l);
+  assert.deepEqual(l, ["a", "b", "c", "d"], "the input is untouched");
+});

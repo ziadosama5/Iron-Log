@@ -228,3 +228,13 @@ export function assignWeekday(days, weekday, dayId) {
     return { ...d, weekdays: d.id === dayId ? [...rest, weekday] : rest };
   });
 }
+
+// A NEW list with the item at `from` moved to index `to` (clamped). A bad `from` gives an unchanged copy.
+export function moveItem(list, from, to) {
+  const out = Array.isArray(list) ? list.slice() : [];
+  if (!Number.isInteger(from) || from < 0 || from >= out.length) return out;
+  const dest = Math.max(0, Math.min(out.length - 1, Number.isInteger(to) ? to : from));
+  const [item] = out.splice(from, 1);
+  out.splice(dest, 0, item);
+  return out;
+}
