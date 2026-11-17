@@ -6,7 +6,7 @@ import { t, tn } from "../public/i18n.js";
 const acts = html => new Set([...String(html).matchAll(/data-act="([^"]+)"/g)].map(m => m[1]));
 
 // A card whose every named part carries its own marker act, so a builder that drops or duplicates a part is caught.
-const PARTS = ["nameHtml", "tagsHtml", "demoHtml", "avoidHtml", "targetHtml", "kindHtml", "tableHtml", "plannedHtml", "bwHtml", "weightHtml", "repsHtml", "actionHtml", "lastHtml", "removeHtml", "doneHtml"];
+const PARTS = ["nameHtml", "tagsHtml", "demoHtml", "avoidHtml", "lastHtml", "adviceHtml", "setsHtml", "optionsHtml", "doneHtml"];
 const workoutCtx = (over = {}) => ({ ...Object.fromEntries(PARTS.map(p => [p, `<i data-act="mark-${p}">${p}</i>`])), ...over });
 const todayCtx = (over = {}) => ({
   hasDays: true, switching: false, scheduled: true, isToday: true,

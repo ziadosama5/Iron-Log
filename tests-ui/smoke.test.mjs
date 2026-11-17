@@ -1057,14 +1057,15 @@ test("target sheet: changing the goal in About you resets the person's own adjus
 });
 
 // ---- set types ----
-const startPush = async page => { await page.locator('#view-log [data-act="start-day"]').first().click(); await page.waitForSelector("#open-card"); };
+const startPush = async page => { await page.locator('#view-log [data-act="start-day"]').first().click(); await page.waitForSelector("#open-card"); await optsOpen(page); };
 const kindChip = (page, k) => page.locator(`#open-card [data-act="set-kind"][data-k="${k}"]`);
 const addSetWith = async (page, w, r, kind) => {
   await page.locator("#w-0").fill(String(w)); await page.locator("#r-0").fill(String(r));
   if (kind) await kindChip(page, kind).click();
   await page.locator('#open-card [data-act="add-set"]').click(); await page.waitForTimeout(250);
 };
-const rowsOf = page => page.locator("#open-card tr.setrow");
+const rowsOf = page => page.locator("#open-card .srow:not(.open):not(.plan)");   // logged sets
+const optsOpen = async page => { if (!(await page.locator("#open-card details.exopts[open]").count())) await page.locator("#open-card details.exopts summary").click(); };   // the Options fold holds Target, Bodyweight and Remove
 
 test("set types: three chips above Add set, Normal pressed by default", async () => {
   const { page, ctx } = await open();
@@ -1101,11 +1102,11 @@ test("set types: editing a set shows its type, saving keeps it, and it can be ch
   const { page, ctx } = await open();
   await startPush(page);
   await addSetWith(page, 40, 10, "warmup");
-  await rowsOf(page).first().click();
+  await rowsOf(page).first().locator(".smain").click();
   assert.equal(await kindChip(page, "warmup").getAttribute("aria-pressed"), "true");
   await page.locator('#open-card [data-act="save-set"]').click(); await page.waitForTimeout(250);
   assert.ok((await rowsOf(page).first().innerText()).includes("Warm-up"), "type kept by a plain save");
-  await rowsOf(page).first().click();
+  await rowsOf(page).first().locator(".smain").click();
   await kindChip(page, "normal").click();
   await page.locator('#open-card [data-act="save-set"]').click(); await page.waitForTimeout(250);
   assert.equal(await rowsOf(page).first().locator(".settag").count(), 0, "now a normal set");
@@ -1193,7 +1194,7 @@ test("targets: opening the target editor while editing a logged set leaves set e
   const { page, ctx } = await open();
   await startPush(page);
   await addSetWith(page, 70, 6);
-  await rowsOf(page).first().click();
+  await rowsOf(page).first().locator(".smain").click();
   assert.equal(await page.locator('#open-card [data-act="save-set"]').count(), 1);
   await targetChip(page).click();
   assert.equal(await page.locator('#open-card [data-act="save-set"]').count(), 0, "no longer editing the set");
@@ -1210,19 +1211,19 @@ const addEx = async (page, name) => {
   if (await exact.count()) await exact.first().click();
   else if (await page.locator("#exsheet .exres-own").count()) await page.locator("#exsheet .exres-own").click();
   else await page.locator('#exsheet [data-act="sheet-close"]').first().click();   // already in today's workout: the picker hides it
-  await page.waitForSelector("#open-card");
+  await page.waitForSelector("#open-card"); await optsOpen(page);
   await page.waitForFunction(n => document.documentElement.lang === "ar" || document.querySelector("#open-card .ex-name")?.textContent.trim().toLowerCase() === n.toLowerCase(), name);
 };
 const bwChip = page => page.locator('#open-card [data-act="bw-toggle"]');
-const wLabel = async page => (await page.locator("#open-card .label", { hasText: /weight/i }).first().textContent()).trim();   // textContent: innerText is upper-cased by the CSS
+const wLabel = async page => (await page.locator("#open-card .ostep .label").first().textContent()).trim();   // textContent: innerText is upper-cased by the CSS
 const bwText = async loc => (await loc.innerText()).replace(/\s+/g, " ").trim();
 
 test("bodyweight: Push-up logs extra kg from 0; a weighted lift keeps its label and starter", async () => {
   const { page, ctx } = await open();
   await startPush(page);
-  assert.equal(await wLabel(page), "Weight · kg", "Bench Press is weighted");
+  assert.equal(await wLabel(page), "kg", "Bench Press is weighted");
   await addEx(page, "Push-up");
-  assert.ok((await wLabel(page)).startsWith("Extra weight"), await wLabel(page));
+  assert.ok((await wLabel(page)).startsWith("Extra kg"), await wLabel(page));
   assert.equal(await page.locator('#open-card input[data-f="w"]').inputValue(), "0");
   assert.equal(await page.locator('#open-card input[data-f="r"]').inputValue(), "8");
   assert.equal(await bwChip(page).getAttribute("aria-pressed"), "true");
@@ -1233,13 +1234,13 @@ test("bodyweight: a typed exercise starts weighted and the Bodyweight chip flips
   const { page, ctx } = await open();
   await startPush(page);
   await addEx(page, "Zottman Move");
-  assert.equal(await wLabel(page), "Weight · kg");
+  assert.equal(await wLabel(page), "kg");
   assert.equal(await page.locator('#open-card input[data-f="w"]').inputValue(), "20");
   await bwChip(page).click();
-  assert.ok((await wLabel(page)).startsWith("Extra weight"));
+  assert.ok((await wLabel(page)).startsWith("Extra kg"));
   assert.equal(await page.locator('#open-card input[data-f="w"]').inputValue(), "0");
   await bwChip(page).click();
-  assert.equal(await wLabel(page), "Weight · kg", "flipped back");
+  assert.equal(await wLabel(page), "kg", "flipped back");
   await ctx.close();
 });
 
@@ -1335,12 +1336,12 @@ test("bodyweight: deleting the only set and switching the exercise to weighted l
   await page.locator('#open-card [data-act="rm-set"]').first().click(); await page.waitForTimeout(250);
   assert.equal(await bwChip(page).isDisabled(), false, "no sets left, so it can be switched");
   await bwChip(page).click();
-  assert.equal(await wLabel(page), "Weight · kg");
+  assert.equal(await wLabel(page), "kg");
   await page.locator('#open-card input[data-f="w"]').fill("60"); await page.locator('#open-card input[data-f="r"]').fill("8");
   await page.locator('#open-card [data-act="add-set"]').click(); await page.waitForTimeout(250);
   const row = await rowsOf(page).first().innerText();
   assert.ok(!row.includes("+60") && row.includes("60"), row);
-  assert.equal(await wLabel(page), "Weight · kg", "the card stays weighted");
+  assert.equal(await wLabel(page), "kg", "the card stays weighted");
   await ctx.close();
 });
 
@@ -1358,9 +1359,7 @@ test("bodyweight: switching an exercise between kinds does not borrow the other 
   const { page, ctx } = await open("bw=1");
   await startPush(page);
   assert.ok((await page.locator("#open-card .prev").first().innerText()).includes("Last time"), "Bench Press has weighted history");
-  await bwChip(page).click();
-  assert.ok((await page.locator("#open-card").innerText()).includes("First time logging this one"), "no bodyweight history for Bench Press");
-  assert.equal(await page.locator('#open-card input[data-f="w"]').inputValue(), "0");
+  assert.equal(await bwChip(page).count(), 0, "the Bodyweight switch is not offered on Bench Press");
   await addEx(page, "Pull-up");
   assert.ok((await page.locator("#open-card").innerText()).includes("Last time"), "the bodyweight session counts for a bodyweight pull-up");
   await bwChip(page).click();
@@ -1805,7 +1804,7 @@ test("a custom exercise has no demo and no empty gap, and still logs sets", asyn
   assert.ok(nameBox.y - cardBox.y < 90, "name is near the top of the card");
   await page.locator("#w-" + (await page.locator("#open-card [id^=w-]").first().getAttribute("id")).slice(2)).fill("20");
   await page.locator('#open-card [data-act="add-set"]').click(); await page.waitForTimeout(250);
-  assert.equal(await page.locator("#open-card tr.setrow").count(), 1);
+  assert.equal(await rowsOf(page).count(), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -1891,84 +1890,83 @@ test("the viewer works in Arabic without sideways scrolling", async () => {
   await ctx.close();
 });
 
-// ---- workout screen 2.0: planned set rows with a tick, and the why line ----
-const targetSets = async page => +(/Target (\d+)/.exec(await page.locator("#open-card button.chip[data-act='target-edit']").first().textContent())[1]);
-const planned = page => page.locator("#open-card .prow");
-const liveTick = page => page.locator('#open-card .prow button[data-act="add-set"]');
+// ---- the set list: logged rows, the open row (steppers + Log), quiet previews, the Options fold ----
+const targetSets = async page => +(/Target\s+(\d+)/.exec(await page.locator("#open-card button.chip[data-act='target-edit']").first().textContent())[1]);
+const planned = page => page.locator("#open-card .srow.plan");
+const openRow = page => page.locator("#open-card #openset");
+const logBtn = page => page.locator('#open-card #openset [data-act="add-set"]');
 
-test("planned rows: one per target set, only the next tick is live, ticking logs the set and starts the rest bar", async () => {
+test("set list: the open row holds the steppers and Log, the other target sets are quiet previews, logging starts the rest bar", async () => {
   const { page, ctx, errors } = await open("", undefined, undefined, gifHost);
   await startPush(page);
   const n = await targetSets(page);
-  assert.equal(await planned(page).count(), n);
-  assert.equal(await liveTick(page).count(), 1, "only the next planned row has a live tick");
-  assert.equal(await page.locator('#open-card .prow[aria-disabled="true"]').count(), n - 1);
-  assert.equal(await page.locator('#open-card button.btn.primary[data-act="add-set"]').count(), 0, "no separate Add set button while rows are planned");
+  assert.equal(await openRow(page).count(), 1);
+  assert.equal(await planned(page).count(), n - 1, "the open row is the first planned set");
+  assert.equal(await page.locator('#open-card .srow.plan [data-act]').count(), 0, "previews have no button");
+  assert.equal(await page.locator('#open-card [data-act="add-set"]').count(), 1, "one Log button");
+  assert.equal(await openRow(page).locator("#w-0").count() + await openRow(page).locator("#r-0").count() + await logBtn(page).count(), 3, "steppers and Log sit in the same row");
+  assert.equal((await logBtn(page).innerText()).replace(/\s+/g, " ").trim(), "✓ Log set 1");
   const w = await page.locator("#w-0").inputValue(), r = await page.locator("#r-0").inputValue();
-  await liveTick(page).click(); await page.waitForTimeout(300);
+  await logBtn(page).click(); await page.waitForTimeout(300);
   assert.equal(await rowsOf(page).count(), 1);
-  const cells = await rowsOf(page).first().locator("td").allTextContents();
-  assert.ok(cells[1].includes(w.replace(/\.0$/, "")) && cells[2].trim() === r, "logged with the values in the steppers: " + cells);
-  assert.equal(await planned(page).count(), n - 1);
+  const text = await rowsOf(page).first().locator(".sval").innerText();
+  assert.ok(text.includes(w.replace(/\.0$/, "")) && text.trim().endsWith("× " + r), "logged with the values in the steppers: " + text);
+  assert.equal(await planned(page).count(), n - 2);
   assert.equal(await page.locator("#restbar").isVisible(), true, "rest timer started");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test("planned rows: after the last planned set the Add set button takes over and extra sets keep working", async () => {
+test("set list: after the target is reached the open row stays and extra sets keep working", async () => {
   const { page, ctx } = await open("", undefined, undefined, gifHost);
   await startPush(page);
   const n = await targetSets(page);
-  for (let i = 0; i < n; i++) { await liveTick(page).click(); await page.waitForTimeout(250); }
+  for (let i = 0; i < n; i++) { await logBtn(page).click(); await page.waitForTimeout(250); }
   assert.equal(await planned(page).count(), 0);
-  const add = page.locator('#open-card [data-act="add-set"]');
-  assert.equal((await add.textContent()).trim(), "Add set " + (n + 1));
-  await add.click(); await page.waitForTimeout(250);
+  assert.equal(await rowsOf(page).count(), n);
+  assert.equal((await logBtn(page).innerText()).replace(/\s+/g, " ").trim(), "✓ Log set " + (n + 1));
+  await logBtn(page).click(); await page.waitForTimeout(250);
   assert.equal(await rowsOf(page).count(), n + 1);
-  assert.equal(await planned(page).count(), 0, "more sets than the target never makes a negative or planned row");
-  assert.equal((await page.locator('#open-card [data-act="add-set"]').textContent()).trim(), "Add set " + (n + 2));
+  assert.equal(await planned(page).count(), 0, "more sets than the target never makes a planned row");
+  assert.equal((await logBtn(page).innerText()).replace(/\s+/g, " ").trim(), "✓ Log set " + (n + 2));
   await ctx.close();
 });
 
-test("planned rows: a warm-up or a drop set does not use up a planned row", async () => {
+test("set list: a warm-up or a drop set does not use up a planned set", async () => {
   const { page, ctx } = await open("", undefined, undefined, gifHost);
   await startPush(page);
   const n = await targetSets(page);
   await kindChip(page, "warmup").click();
-  await liveTick(page).click(); await page.waitForTimeout(250);
+  await logBtn(page).click(); await page.waitForTimeout(250);
   assert.equal(await rowsOf(page).count(), 1);
-  assert.equal(await planned(page).count(), n, "warm-up left the planned rows alone");
+  assert.equal(await planned(page).count(), n - 1, "warm-up left the planned sets alone");
   await ctx.close();
 });
 
-test("planned rows: while a logged set is being edited the rows give way to Save set", async () => {
+test("set list: a logged set opens in place with Save, Cancel and Delete set, and the previews give way", async () => {
   const { page, ctx } = await open("", undefined, undefined, gifHost);
   await startPush(page);
-  await liveTick(page).click(); await page.waitForTimeout(250);
-  await rowsOf(page).first().click();
+  await logBtn(page).click(); await page.waitForTimeout(250);
+  await rowsOf(page).first().locator(".smain").click();
   assert.equal(await planned(page).count(), 0);
+  assert.equal(await rowsOf(page).count(), 0, "the edited row is the open row");
   assert.match(await page.locator('#open-card [data-act="save-set"]').textContent(), /Save set 1/);
+  assert.equal(await page.locator('#open-card #openset [data-act="cancel-edit"]').count(), 1);
+  await page.locator('#open-card #openset [data-act="rm-set"]').click(); await page.waitForTimeout(250);
+  assert.equal(await rowsOf(page).count(), 0, "deleted from the open editor");
+  assert.equal(await page.locator('#open-card [data-act="save-set"]').count(), 0);
   await ctx.close();
 });
 
-test("planned rows: the live row follows the steppers", async () => {
+test("set list: the Options fold keeps Target, Bodyweight (where it applies) and Remove exercise, and stays open across redraws", async () => {
   const { page, ctx } = await open("", undefined, undefined, gifHost);
-  await startPush(page);
-  const before = await page.locator("#open-card .prow").first().locator(".pval").textContent();
-  await page.locator('#open-card [data-act="step"][data-f="w"][data-d="2.5"]').click();
-  const after = await page.locator("#open-card .prow").first().locator(".pval").textContent();
-  assert.notEqual(before, after);
-  await ctx.close();
-});
-
-test("planned rows: a deload week plans the lighter number of sets", async () => {
-  const { page, ctx } = await open(deloadToday(), undefined, undefined, gifHost);
-  await startPush(page);
-  const n = await planned(page).count();
-  const text = await page.locator("#open-card .advice").first().textContent();
-  const m = /about (\d+) set/.exec(text);
-  assert.ok(m, "deload advice names a set count: " + text);
-  assert.equal(n, +m[1]);
+  await page.locator('#view-log [data-act="start-day"]').first().click(); await page.waitForSelector("#open-card");
+  assert.equal(await page.locator("#open-card details.exopts[open]").count(), 0, "closed at first");
+  assert.equal(await page.locator('#open-card [data-act="target-edit"]').isVisible(), false);
+  await optsOpen(page);
+  assert.equal(await page.locator('#open-card [data-act="rm-ex"]').isVisible(), true);
+  await logBtn(page).click(); await page.waitForTimeout(300);
+  assert.equal(await page.locator("#open-card details.exopts[open]").count(), 1, "still open after a set");
   await ctx.close();
 });
 
@@ -1983,16 +1981,6 @@ test("the why line explains the advice for an exercise with history and is absen
   await ctx.close();
 });
 
-test("planned rows mirror in Arabic and cause no sideways scrolling", async () => {
-  const { page, ctx, errors } = await open("lang=ar", undefined, undefined, gifHost);
-  await startPush(page);
-  assert.ok(await planned(page).count() >= 1);
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  const tick = await liveTick(page).boundingBox();
-  assert.ok(tick.width >= 44 && tick.height >= 44, "tick is a 44 px target");
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
 
 // ---- looks: Classic (default), Carbon, Bloom ----
 const lookInit = look => `try{localStorage.setItem("ironlog.look",${JSON.stringify(look)})}catch(e){}`;
@@ -2331,7 +2319,7 @@ test("quick pass: logging a set keeps the same demo element, so the GIF does not
   const { page, ctx } = await open("", undefined, undefined, gifHost);
   await startPush(page);
   await page.evaluate(() => { document.querySelector("#open-card .demo").__mark = "same"; });
-  await page.locator('#open-card .prow button[data-act="add-set"]').click();
+  await page.locator('#open-card [data-act="add-set"]').click();
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => document.querySelector("#open-card .demo").__mark), "same");
   await ctx.close();
@@ -2807,6 +2795,30 @@ test("picker: Days editor + Add exercise adds (sheet stays open) and Swap replac
   assert.equal(now.length, start.length + 1);
   assert.notEqual(now[0], start[0]);
   assert.equal(await page.locator("#exsheet[open]").count(), 0, "closed after a swap");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("set list: a deload week plans the lighter number of sets", async () => {
+  const { page, ctx } = await open(deloadToday(), undefined, undefined, gifHost);
+  await startPush(page);
+  const n = (await planned(page).count()) + 1;   // the open row is the first planned set
+  const text = await page.locator("#open-card .advice").first().textContent();
+  const m = /about (\d+) set/.exec(text);
+  assert.ok(m, "deload advice names a set count: " + text);
+  assert.equal(n, +m[1]);
+  await ctx.close();
+});
+
+test("set list: mirrors in Arabic, the Log button is a 44 px target and nothing scrolls sideways", async () => {
+  const { page, ctx, errors } = await open("lang=ar", undefined, undefined, gifHost);
+  await startPush(page);
+  assert.ok(await planned(page).count() >= 1);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  const b = await logBtn(page).boundingBox();
+  assert.ok(b.width >= 44 && b.height >= 44, "Log is a 44 px target");
+  const xs = async sel => page.evaluate(s => document.querySelector(s).getBoundingClientRect().x, sel);
+  assert.ok(await xs('#open-card [data-act="step"][data-f="r"][data-d="-1"]') < await xs('#open-card [data-act="step"][data-f="r"][data-d="1"]'), "minus stays left of plus");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

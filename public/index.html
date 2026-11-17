@@ -271,8 +271,6 @@ td,th{padding:7px 4px;text-align:start;border-bottom:1px solid var(--line)}
 th{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 tr:last-child td{border-bottom:0}
 td.r,th.r{text-align:end}
-tr.setrow{cursor:pointer}
-tr.setrow.editing td{background:var(--accent-soft)}
 .advice{color:var(--accent);font-size:14px}
 .avoidtag{color:var(--danger);font-size:14px;margin-inline-start:4px}
 .avoidnote{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--danger);font-size:14px;margin:0}
@@ -422,14 +420,30 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
 .sheet-head{display:flex;align-items:flex-start;gap:8px}
 .sheet-head h2{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;padding-top:4px}
 .advice-why{font-size:13px;color:var(--muted);line-height:1.4}
-.planned{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.prow{display:flex;align-items:center;gap:10px;min-height:48px;padding:2px 6px 2px 12px;padding-inline:12px 6px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
-.prow .num{width:22px;font-weight:700}
-.prow .pval{flex:1;font-size:15px}
-.prow[aria-disabled="true"]{opacity:.6}
-.ptick{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--accent);font:700 18px/1 var(--f-body);display:grid;place-items:center;padding:0;appearance:none}
-.ptick.live{border-color:var(--accent);cursor:pointer}
-.prow:not([aria-disabled="true"]){border-style:solid;border-color:var(--accent);color:var(--fg)}
+/* set list: logged rows, the open row (steppers + Log), planned previews, Options fold */
+.sets{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.srow{display:flex;align-items:center;gap:4px;min-height:48px;border-radius:14px;background:var(--sunk);min-width:0}
+.srow .smain{appearance:none;flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 6px;padding-inline:12px 6px;border:0;background:none;color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.srow .num{flex:none;width:22px;font-weight:700;color:var(--muted)}
+.srow .sval{font:600 16px/1.2 var(--f-num);color:var(--fg);overflow-wrap:anywhere}
+.srow .settag,.srow .pr{margin-inline-start:0;flex:none}
+.srow .sdel{appearance:none;flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);font:600 16px/1 var(--f-body);cursor:pointer}
+.srow.plan{background:none;border:1px dashed var(--line);padding:0 12px;gap:10px;opacity:.75}
+.srow.plan .sval{color:var(--muted);font-weight:500;font-size:15px}
+.srow.open{flex-direction:column;align-items:stretch;gap:10px;padding:12px;background:var(--surface);border:2px solid var(--accent);box-shadow:var(--shadow)}
+.srow.open .ohead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.srow.open .osn{font:700 17px/1.2 var(--f-body)}
+.kseg{display:inline-flex;gap:2px;background:var(--sunk);border-radius:12px;padding:3px}
+.kseg button{appearance:none;border:0;background:none;color:var(--muted);font:600 13px/1.1 var(--f-body);padding:0 10px;min-height:44px;border-radius:10px;cursor:pointer}
+.kseg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.osteps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ostep{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ostep .bigstep{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:14px}
+.ostep .bigstep input{grid-column:1/-1;grid-row:1;min-width:0;width:100%;padding:6px 0;font-size:28px}
+.ostep .bigstep button{width:100%;height:44px;border-radius:12px;font-size:22px;grid-row:2}
+.exopts{border-top:1px solid var(--line);padding-top:2px}
+.exopts summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-weight:600;font-size:14px}
+.exopts .optsbody{display:flex;flex-direction:column;gap:10px;padding-bottom:4px}
 .ex-top{display:flex;gap:12px;align-items:flex-start}
 .ex-name[data-act]{cursor:pointer}
 .extabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
@@ -1478,21 +1492,24 @@ function whyText(w){
   }
   return "";
 }
-// "87.5 × 6", "BW × 12", "+10 × 8" or "45 s": what a planned row shows.
+// "60 kg × 8", "BW × 12", "+10 × 8" or "45 s": what a set row shows (logged or planned).
 function plannedValue(d,bw,hold){
   const w=parseFloat(String(d&&d.w).replace(",","."))||0, r=(d&&d.r)||"";
-  return hold?t("{n} s",{n:r}):(bw?formatLoad(w,t("BW")):kg(w))+" × "+r;
+  return hold?t("{n} s",{n:r}):bw?formatLoad(w,t("BW"))+" × "+r:t("{w} kg × {r}",{w:kg(w),r});
 }
-function syncPlanned(ex){
-  const ol=document.querySelector("#open-card .planned"); if(!ol||!ui[ex]) return;
-  ol.querySelectorAll(".pval").forEach(el=>{ el.textContent=plannedValue(ui[ex],ol.dataset.bw==="1",ol.dataset.hold==="1"); });
-}
-function targetBlock(ex,tg,sug,ei,hold,why){
-  const adv=adviceText(sug), advHtml=(adv?`<div class="advice"><b>${esc(adv)}</b></div>`:"")+(adv&&why?`<div class="advice-why">${esc(why)}</div>`:"");
-  if(state.targetEdit!==ex) return `<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="chip" data-act="target-edit" data-ei="${ei}" aria-label="${esc(t("Change target"))}">${t(hold?"Target {sets} × {min}–{max} s":"Target {sets} × {min}–{max}",{sets:tg.sets,min:tg.min,max:tg.max})}</button></div>${advHtml}`;
+// The Target chip (or its editor): it lives in the Options fold under the sets.
+function targetBlock(ex,tg,ei,hold){
+  if(state.targetEdit!==ex) return `<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="chip" data-act="target-edit" data-ei="${ei}" aria-label="${esc(t("Change target"))}">${t(hold?"Target {sets} × {min}–{max} s":"Target {sets} × {min}–{max}",{sets:tg.sets,min:tg.min,max:tg.max})}</button></div>`;
   const row=(f,label)=>`<div class="row" data-row="${f}" style="gap:10px"><span class="label grow">${esc(t(label))}</span><span dir="ltr" class="row" style="gap:10px;flex-wrap:nowrap"><button type="button" class="btn small" data-act="tgt-step" data-f="${f}" data-d="-1" aria-label="${esc(t("Less"))}">−</button><b class="num" style="min-width:32px;text-align:center">${tg[f]}</b><button type="button" class="btn small" data-act="tgt-step" data-f="${f}" data-d="1" aria-label="${esc(t("More"))}">+</button></span></div>`;
-  return `<div class="stack" style="gap:6px">${row("sets","Sets")}${row("min",hold?"Min seconds":"Min reps")}${row("max",hold?"Max seconds":"Max reps")}<div class="row"><button type="button" class="btn small" data-act="tgt-reset">${t("Reset to default")}</button><button type="button" class="btn primary small" data-act="tgt-done">${t("Done")}</button></div></div>${advHtml}`;
+  return `<div class="stack" style="gap:6px">${row("sets","Sets")}${row("min",hold?"Min seconds":"Min reps")}${row("max",hold?"Max seconds":"Max reps")}<div class="row"><button type="button" class="btn small" data-act="tgt-reset">${t("Reset to default")}</button><button type="button" class="btn primary small" data-act="tgt-done">${t("Done")}</button></div></div>`;
 }
+// The line under Last time: what to try today, and why.
+function adviceBlock(sug,why){
+  const adv=adviceText(sug);
+  return (adv?`<div class="advice"><b>${esc(adv)}</b></div>`:"")+(adv&&why?`<div class="advice-why">${esc(why)}</div>`:"");
+}
+// After a set is logged or opened for editing, keep the open row in view (no jump when it already is).
+function scrollOpenSet(){ setTimeout(()=>{ const el=document.getElementById("openset"); if(el) el.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); },0); }
 let tgtTimer=null;
 const pendingTargets={};   // edits not saved yet: {exercise: target | null}; also laid over every incoming snapshot
 function flushTargets(){
@@ -1517,12 +1534,23 @@ function focusCard(w, ei){
   const d = ui[e.ex] || (ui[e.ex]=prefillFor(e,last,sug&&sug.w!==undefined?sug:undefined,{bw,hold}));
   const editSi = editIndexFor(state.editSet, state.date, e.ex, e.sets), kind=state.setKind||"normal";
   const left=editSi>=0?0:plannedRows(target,e.sets,dlOn&&dAdv?dAdv.sets:undefined);   // working sets of the target still to do (none while a set is being edited)
-  const plannedHtml=left>0?`<ol class="planned" data-bw="${bw?1:0}" data-hold="${hold?1:0}" aria-label="${esc(t("Planned sets"))}">${Array.from({length:left},(_,i)=>{ const n=e.sets.length+i+1;
-    return `<li class="prow"${i?' aria-disabled="true"':""}><span class="num">${n}</span><span class="pval">${esc(plannedValue(d,bw,hold))}</span>${i?'<span class="ptick" aria-hidden="true"></span>':`<button type="button" class="ptick live" data-act="add-set" data-ei="${ei}" aria-label="${esc(t("Log set {n}",{n}))}">✓</button>`}</li>`; }).join("")}</ol>`:"";
   let runBest=best;
-  const nx = nextUnfinished(entries, ei), aw=avoidWarn(e.ex), kindLabel=ty=>esc(t(KIND_LABEL[ty]));
+  const nx = nextUnfinished(entries, ei), aw=avoidWarn(e.ex);
   const rows=e.sets.map((s,si)=>{ const wk=isWorking(s), est=wk&&!bw?e1rm(s.w,s.r):0, score=wk?(bw?bwScore(s):e1rm(s.w,s.r)):0, ty=setType(s); const isPr=score>0&&score>runBest&&best>0; if(score>runBest) runBest=score;   // only normal sets can be a PR
     return {si,n:si+1,w:bw?formatLoad(s.w,t("BW")):kg(s.w),r:s.r,est:est?kg(Math.round(est*10)/10):"–",pr:isPr,kind:ty,kindLabel:ty==="normal"?"":t(KIND_LABEL[ty]),editing:si===editSi}; });
+  // The set list: logged rows, the open row (the next set, or the logged set being edited, opened in place: values, type and the Log button together), then quiet previews of the sets still planned.
+  const stepBox=(f,label,dec,inc,val,mode,decLabel,incLabel,inLabel)=>`<div class="ostep"><span class="label">${esc(label)}</span><div class="bigstep"><button type="button" data-act="step" data-f="${f}" data-d="${-dec}" data-ei="${ei}" aria-label="${esc(decLabel)}">−</button><input id="${f}-${ei}" inputmode="${mode}" value="${esc(val)}" data-f="${f}" data-ex="${esc(e.ex)}" aria-label="${esc(inLabel)}"><button type="button" data-act="step" data-f="${f}" data-d="${inc}" data-ei="${ei}" aria-label="${esc(incLabel)}">+</button></div></div>`;
+  const openRow=(n,si)=>`<li class="srow open${si>=0?" editing":""}" id="openset"><div class="ohead"><b class="osn">${esc(t("Set {n}",{n}))}</b><div class="kseg" role="group" aria-label="${esc(t("Set type"))}">${SET_TYPES.map(ty=>`<button type="button" data-act="set-kind" data-k="${ty}" aria-pressed="${kind===ty}">${esc(t(KIND_LABEL[ty]))}</button>`).join("")}</div></div>
+      <div class="osteps">${stepBox("w",t(bw?"Extra kg":"kg"),2.5,2.5,d.w,bw?"text":"decimal","Minus 2.5 kg","Plus 2.5 kg",t(bw?"Extra weight in kg":"Weight in kg"))}${stepBox("r",t(hold?"Seconds":"Reps"),hold?5:1,hold?5:1,d.r,"numeric",t(hold?"Minus 5 seconds":"Minus 1 rep"),t(hold?"Plus 5 seconds":"Plus 1 rep"),t(hold?"Seconds":"Reps"))}</div>
+      ${bw?`<span class="prev">${t("0 = your body. Negative = assisted.")}</span>`:""}
+      ${si>=0?`<button type="button" class="btn primary" data-act="save-set" data-ei="${ei}">${t("Save set {n}",{n})}</button><div class="row"><button type="button" class="btn ghost small" data-act="cancel-edit">Cancel</button><button type="button" class="btn ghost small danger" data-act="rm-set" data-ei="${ei}" data-si="${si}">${t("Delete set")}</button></div>`
+        :`<button type="button" class="btn primary" data-act="add-set" data-ei="${ei}"><span aria-hidden="true">✓ </span>${t("Log set {n}",{n})}</button>`}</li>`;
+  const loggedRow=r=>`<li class="srow"><button type="button" class="smain" data-act="edit-set" data-ei="${ei}" data-si="${r.si}" aria-label="${esc(t("Edit set {n}",{n:r.n}))}"><span class="num">${r.n}</span><span class="sval">${esc(plannedValue({w:e.sets[r.si].w,r:r.r},bw,hold))}</span>${r.kind==="normal"?"":`<span class="settag">${esc(r.kindLabel)}</span>`}${r.pr?'<span class="pr">PR</span>':""}</button><button type="button" class="sdel" data-act="rm-set" data-ei="${ei}" data-si="${r.si}" aria-label="${esc(t("Delete set {n}",{n:r.n}))}">✕</button></li>`;
+  const planRows=Array.from({length:Math.max(0,left-1)},(_,i)=>{ const n=e.sets.length+i+2; return `<li class="srow plan" aria-disabled="true"><span class="num">${n}</span><span class="sval">${esc(plannedValue(d,bw,hold))}</span></li>`; }).join("");
+  const setsHtml=`<ol class="sets" aria-label="${esc(t("Sets"))}">${rows.map(r=>r.editing?openRow(r.n,r.si):loggedRow(r)).join("")}${editSi>=0?"":openRow(e.sets.length+1,-1)+planRows}</ol>`;
+  const why=whyText(whyFor({last:last&&last.sets,target,sug,bw,hold,deload:!!dlOn}));
+  const optsOpen=state.targetEdit===e.ex||state.optsOpen===e.ex;
+  const bwSwitch=!bwApplies(e.ex,bw)?"":`<div class="row" style="gap:8px"><button type="button" class="chip" data-act="bw-toggle" data-ei="${ei}" aria-pressed="${bw}"${e.sets.length?" disabled":""}>${t("Bodyweight")}</button>${e.sets.length?`<span class="prev">${t("Switch before your first set")}</span>`:""}</div>`;
   // The card is assembled from named parts so a look can arrange the same pieces (and the same data-act hooks) its own way (screenHtml "workout").
   const P={
     ei, n:ei+1, m:entries.length, ex:e.ex, label:nameOf("ex",e.ex), sets:e.sets.length, left, editing:editSi>=0, editN:editSi+1, done:!!e.done, next:nx>=0?nameOf("ex",entries[nx].ex):"", bw, hold, kind,
@@ -1531,24 +1559,12 @@ function focusCard(w, ei){
     tagsHtml:tagsHtml(e.ex),
     avoidHtml:aw?`<div class="avoidnote"><span aria-hidden="true">⚠</span><span class="grow">${esc(warnText(aw))}</span>${e.sets.length?"":`<button type="button" class="btn small" data-act="skip-avoided" data-ei="${ei}">${t("Skip it")}</button>`}</div>`:"",
     lastHtml:last?`<div class="prev">${t("Last time ({d}):",{d:fmtDate(last.date)})} <b class="num">${last.sets.map(s=>(bw?formatLoad(s.w,t("BW")):kg(s.w))+"×"+s.r).join(" · ")}</b></div>`:`<div class="prev">First time logging this one.</div>`,
-    targetHtml:targetBlock(e.ex,target,sug,ei,hold,whyText(whyFor({last:last&&last.sets,target,sug,bw,hold,deload:!!dlOn}))),
-    advice:adviceText(sug), why:whyText(whyFor({last:last&&last.sets,target,sug,bw,hold,deload:!!dlOn})), target,
-    bwHtml:!bwApplies(e.ex,bw)?"":`<div class="row" style="gap:8px"><button type="button" class="chip" data-act="bw-toggle" data-ei="${ei}" aria-pressed="${bw}"${e.sets.length?" disabled":""}>${t("Bodyweight")}</button>${e.sets.length?`<span class="prev">${t("Switch before your first set")}</span>`:""}</div>`,
-    weightHtml:`<div class="stack" style="gap:4px"><span class="label">${t(bw?"Extra weight · kg":"Weight · kg")}</span>${bw?`<span class="prev">${t("0 = your body. Negative = assisted.")}</span>`:""}
-        <div class="bigstep"><button data-act="step" data-f="w" data-d="-2.5" data-ei="${ei}" aria-label="Minus 2.5 kg">−</button><input id="w-${ei}" inputmode="${bw?"text":"decimal"}" value="${d.w}" data-f="w" data-ex="${esc(e.ex)}" aria-label="${esc(t(bw?"Extra weight in kg":"Weight in kg"))}"><button data-act="step" data-f="w" data-d="2.5" data-ei="${ei}" aria-label="Plus 2.5 kg">+</button></div></div>`,
-    repsHtml:`<div class="stack" style="gap:4px"><span class="label">${t(hold?"Seconds":"Reps")}</span>
-        <div class="bigstep"><button data-act="step" data-f="r" data-d="${hold?-5:-1}" data-ei="${ei}" aria-label="${esc(t(hold?"Minus 5 seconds":"Minus 1 rep"))}">−</button><input id="r-${ei}" inputmode="numeric" value="${d.r}" data-f="r" data-ex="${esc(e.ex)}" aria-label="${esc(t(hold?"Seconds":"Reps"))}"><button data-act="step" data-f="r" data-d="${hold?5:1}" data-ei="${ei}" aria-label="${esc(t(hold?"Plus 5 seconds":"Plus 1 rep"))}">+</button></div></div>`,
-    kindHtml:`<div class="chips" role="group" aria-label="${esc(t("Set type"))}">${SET_TYPES.map(ty=>`<button type="button" class="chip" data-act="set-kind" data-k="${ty}" aria-pressed="${kind===ty}">${esc(t(KIND_LABEL[ty]))}</button>`).join("")}</div>`,
+    adviceHtml:adviceBlock(sug,why),
+    advice:adviceText(sug), why, target,
     kinds:SET_TYPES.map(ty=>({k:ty,label:t(KIND_LABEL[ty]),on:kind===ty})),
-    actionHtml:editSi>=0
-      ? `<button class="btn primary" data-act="save-set" data-ei="${ei}">${t("Save set {n}",{n:editSi+1})}</button><div class="row"><span class="prev grow">${t("Editing set {n}",{n:editSi+1})}</span><button class="btn ghost small" data-act="cancel-edit">Cancel</button></div>`
-      : left>0 ? "" : `<button class="btn primary" data-act="add-set" data-ei="${ei}">${t("Add set {n}",{n:e.sets.length+1})}</button>`,
     rows,
-    tableHtml:e.sets.length?`<table><thead><tr><th>Set</th><th class="r">kg</th><th class="r">Reps</th><th class="r">e1RM</th><th></th></tr></thead><tbody>${
-      rows.map(r=>`<tr class="setrow${r.editing?" editing":""}" data-act="edit-set" data-ei="${ei}" data-si="${r.si}" tabindex="0" aria-label="${esc(t("Edit set {n}",{n:r.n}))}"><td class="num">${r.n}${r.kind==="normal"?"":`<span class="settag">${esc(r.kindLabel)}</span>`}</td><td class="r num">${r.w}</td><td class="r num">${r.r}</td><td class="r num">${r.est}${r.pr?'<span class="pr">PR</span>':""}</td><td class="r"><button class="btn ghost small" data-act="rm-set" data-ei="${ei}" data-si="${r.si}" aria-label="${esc(t("Delete set {n}",{n:r.n}))}">✕</button></td></tr>`).join("")
-    }</tbody></table>`:"",
-    plannedHtml,
-    removeHtml:`<div class="row"><button class="btn ghost small danger" data-act="rm-ex" data-ei="${ei}">Remove exercise</button></div>`,
+    setsHtml,
+    optionsHtml:`<details class="exopts" data-ex="${esc(e.ex)}"${optsOpen?" open":""}><summary>${t("Options")}</summary><div class="optsbody">${targetBlock(e.ex,target,ei,hold)}${bwSwitch}<div class="row"><button type="button" class="btn ghost small danger" data-act="rm-ex" data-ei="${ei}">Remove exercise</button></div></div></details>`,
     doneHtml:e.done
       ? `<button type="button" class="donebtn on" data-act="undone-ex" data-ei="${ei}" aria-pressed="true" aria-label="${esc(t("Mark as not done"))}">✓</button>`
       : `<button type="button" class="donebtn${left===0&&editSi<0&&e.sets.length?" ready":""}" data-act="done-ex" data-ei="${ei}" aria-pressed="false" aria-label="${esc(t("Mark as done"))}">✓</button>`
@@ -1562,15 +1578,9 @@ function classicFocus(P){
       <div class="ex-top">${P.full?"":P.demoHtml}<div class="grow exsub">${P.tagsHtml}</div>${P.doneHtml}</div>
       ${P.avoidHtml}
       ${P.lastHtml}
-      ${P.targetHtml}
-      ${P.bwHtml}
-      ${P.weightHtml}
-      ${P.repsHtml}
-      ${P.kindHtml}
-      ${P.actionHtml}
-      ${P.tableHtml}
-      ${P.plannedHtml}
-      ${P.removeHtml}
+      ${P.adviceHtml}
+      ${P.setsHtml}
+      ${P.optionsHtml}
     </div>`;
 }
 function completeCard(w){
@@ -3506,7 +3516,8 @@ function go(view){ const tb0=tabOf(view); if(tb0&&tb0!=="today"&&!tabEntry){ try
 
 let renameTimer=null;
 document.addEventListener("input",e=>{
-  const r=e.target; if(r.dataset&&r.dataset.actChange==="rename"){ clearTimeout(renameTimer); renameTimer=setTimeout(()=>{ const v=r.value.trim(); if(v&&dayById(r.dataset.id)&&dayById(r.dataset.id).name!==v) editDays(ds=>{ ds.find(d=>d.id===r.dataset.id).name=v; },{quiet:true}); },700); } const t=e.target; if(t.id==="meal-kcal") state.mealDraft.kcal=t.value; if(t.id==="meal-protein") state.mealDraft.protein=t.value; if(t.id==="meal-name") state.mealDraft.name=t.value; if(t.id==="cardio-min") state.cardioDraft.min=t.value; if(t.id==="cardio-kcal") state.cardioDraft.kcal=t.value; if(t.dataset.f&&t.dataset.ex!=null){ (ui[t.dataset.ex]||={w:"",r:""})[t.dataset.f]=t.value; syncPlanned(t.dataset.ex); } });
+  const r=e.target; if(r.dataset&&r.dataset.actChange==="rename"){ clearTimeout(renameTimer); renameTimer=setTimeout(()=>{ const v=r.value.trim(); if(v&&dayById(r.dataset.id)&&dayById(r.dataset.id).name!==v) editDays(ds=>{ ds.find(d=>d.id===r.dataset.id).name=v; },{quiet:true}); },700); } const t=e.target; if(t.id==="meal-kcal") state.mealDraft.kcal=t.value; if(t.id==="meal-protein") state.mealDraft.protein=t.value; if(t.id==="meal-name") state.mealDraft.name=t.value; if(t.id==="cardio-min") state.cardioDraft.min=t.value; if(t.id==="cardio-kcal") state.cardioDraft.kcal=t.value; if(t.dataset.f&&t.dataset.ex!=null){ (ui[t.dataset.ex]||={w:"",r:""})[t.dataset.f]=t.value; } });
+document.addEventListener("toggle",e=>{ const el=e.target; if(el&&el.classList&&el.classList.contains("exopts")) state.optsOpen=el.open?el.dataset.ex:null; },true);   // the Options fold stays as the person left it across redraws
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="log-date"&&t.value){ stopEditing(); state.date=t.value; state.pickDay=false; state.openEx=undefined; renderLog(); }
@@ -3605,7 +3616,7 @@ document.addEventListener("click",e=>{
   switch(a){
     case "step":{ const inp=document.getElementById(b.dataset.f+"-"+ei); const enS=ensureWorkout().entries[ei], lo=b.dataset.f==="w"&&enS&&isBw(enS)?-500:0; let v=Math.max(lo,(parseFloat(inp.value)||0)+parseFloat(b.dataset.d)); inp.value=b.dataset.f==="r"?Math.round(v):kg(v); inp.dispatchEvent(new Event("input",{bubbles:true})); break; }
     case "edit-set":{ const en=ensureWorkout().entries[ei], si=+b.dataset.si, s=en.sets[si];
-      state.targetEdit=null; state.editSet={date:state.date,ex:en.ex,si}; state.setKind=setType(s); ui[en.ex]={w:kg(s.w),r:String(s.r)}; renderLog(); break; }
+      state.targetEdit=null; state.editSet={date:state.date,ex:en.ex,si}; state.setKind=setType(s); ui[en.ex]={w:kg(s.w),r:String(s.r)}; renderLog(); scrollOpenSet(); break; }
     case "bw-toggle":{ const enB=ensureWorkout().entries[ei]; if(!enB||enB.sets.length) break; setBodyweight(enB.ex,!bwNow(enB.ex)); renderLog(); break; }
     case "deload-start": store.saveSettings({deload:{start:today()}}); refreshPrefills(); render(); break;
     case "deload-later": store.saveSettings({deload:{...cleanDeload(state.settings.deload),dismissedUntil:addDaysISO(today(),DISMISS_DAYS)}}); render(); break;
@@ -3631,7 +3642,7 @@ document.addEventListener("click",e=>{
       const wt=v.w, r=v.r;
       const k=kOf(state.setKind||"normal");
       if(!en.sets.length) en.bw=bwNow(en.ex);   // the entry remembers what its sets mean (true = extra kg, false = weighted)
-      en.sets.push({w:wt,r,t:Date.now(),...(k?{k}:{})}); state.setKind="normal"; delete ui[en.ex]; store.save(w); renderLog(); startRestFor(en.ex);
+      en.sets.push({w:wt,r,t:Date.now(),...(k?{k}:{})}); state.setKind="normal"; delete ui[en.ex]; store.save(w); renderLog(); scrollOpenSet(); startRestFor(en.ex);
       const scoreOf=s=>en.bw?bwScore(s):e1rm(s.w,s.r), best=bestBefore(en.ex,state.date,!!en.bw);
       if(!k&&best>0&&scoreOf({w:wt,r})>best&&en.sets.filter(s=>isWorking(s)&&scoreOf(s)>best).length===1) toast(t("New PR on {name}!",{name:nameOf("ex",en.ex)}));
       break; }

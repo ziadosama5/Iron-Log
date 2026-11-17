@@ -70,6 +70,7 @@ export const AR = {
     "Weight · kg": "الوزن · kg", "Weight in kg": "الوزن بالكيلوجرام", "Reps": "التكرارات",
     "Minus 2.5 kg": "ناقص 2.5 كيلوجرام", "Plus 2.5 kg": "زائد 2.5 كيلوجرام",
     "Minus 1 rep": "ناقص تكرار واحد", "Plus 1 rep": "زائد تكرار واحد",
+    "Set {n}": "المجموعة {n}", "Delete set": "حذف المجموعة", "Options": "خيارات", "{w} kg × {r}": "{w} kg × {r}", "Extra kg": "kg إضافي",
     "Add set {n}": "إضافة المجموعة {n}", "Save set {n}": "حفظ المجموعة {n}", "Editing set {n}": "تعديل المجموعة {n}",
     "Edit set {n}": "تعديل المجموعة {n}", "Delete set {n}": "حذف المجموعة {n}", "Cancel": "إلغاء", "Set": "المجموعة",
     "Remove exercise": "حذف التمرين", "Mark as not done": "تحديد كغير مكتمل", "✓ Done": "✓ تم",

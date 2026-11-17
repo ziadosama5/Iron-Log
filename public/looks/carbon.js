@@ -100,7 +100,7 @@ function challengeNew(c) {
   return `<div class="lk-form">${c.setupHtml}${c.inviteHtml}</div>`;
 }
 
-// The focus card: a wide demo banner on top (same as Bloom), then the name with its tags, the advice, the sets, two stacked steppers and a pill Log button.
+// The focus card: a wide demo banner on top (same as Bloom), then the name with its tags, Last time and the advice, the set list (the open row holds two steppers and the Log button) and the Options fold.
 function workout(c) {
   return `<div class="card focus lk-focus lk-bloomcard" id="open-card">
     ${c.demoHtml ? `<div class="lk-banner">${c.demoHtml}</div>` : ""}
@@ -108,16 +108,10 @@ function workout(c) {
       ${c.nameHtml}
       <div class="lk-who exsub">${c.tagsHtml}${c.doneHtml}</div>
       ${c.avoidHtml}
-      ${c.targetHtml}
-      ${c.kindHtml}
-      ${c.tableHtml}
-      ${c.plannedHtml}
-      ${c.bwHtml}
-      ${c.weightHtml}
-      ${c.repsHtml}
-      ${c.actionHtml}
       ${c.lastHtml}
-      ${c.removeHtml}
+      ${c.adviceHtml}
+      ${c.setsHtml}
+      ${c.optionsHtml}
     </div>
   </div>`;
 }

@@ -79,7 +79,13 @@
 :root[data-look] .bigstep{background:transparent;padding:0;gap:10px}
 :root[data-look] .bigstep button{border-radius:var(--r-btn);background:var(--glass2);box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--gborder);color:var(--fg)}
 :root[data-look] .bigstep input{font-size:36px;font-weight:600;letter-spacing:-.02em}
-:root[data-look] .prow{border-radius:var(--r-btn)}
+:root[data-look] .srow,:root[data-look] .kseg,:root[data-look] .kseg button{border-radius:var(--r-btn)}
+:root[data-look] .srow.open{background:var(--glass-hi);border-color:var(--accent);box-shadow:var(--shadow),inset 0 1px 0 var(--hi)}
+:root[data-look] .kseg button[aria-pressed="true"]{box-shadow:none}
+:root[data-look] .lk-focus .ostep .bigstep{background:var(--sunk);padding:6px;gap:6px}
+:root[data-look] .lk-focus .ostep .bigstep button{width:100%;height:44px;font-size:22px;border-radius:calc(var(--r-btn) - 4px)}
+:root[data-look] .lk-focus .ostep .bigstep input{font-size:28px;min-width:0;width:100%;letter-spacing:0}
+:root[data-look] .exopts{border-top-color:var(--line)}
 :root[data-look] .ebar,:root[data-look] .ebar>i{border-radius:3px}
 :root[data-look] .ebar{height:6px}
 :root[data-look] dialog.sheet{background:var(--bar);-webkit-backdrop-filter:blur(32px) saturate(180%);backdrop-filter:blur(32px) saturate(180%);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:var(--pop),inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--gborder)}
