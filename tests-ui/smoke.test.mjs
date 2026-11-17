@@ -1204,7 +1204,13 @@ test("targets: opening the target editor while editing a logged set leaves set e
 // ---- bodyweight ----
 const addEx = async (page, name) => {
   await page.locator('#view-log [data-act="open-exsheet"]').first().click(); await page.waitForSelector("#exsheet[open]");
-  await page.locator("#new-ex").fill(name); await page.locator('#add-ex-form button[type="submit"]').click(); await page.waitForSelector("#open-card");
+  await page.locator("#exsheet #ex-search").fill(name);
+  const exact = page.locator("#exsheet .exres[data-name=" + JSON.stringify(name) + " i]");
+  await page.waitForTimeout(250);
+  if (await exact.count()) await exact.first().click();
+  else if (await page.locator("#exsheet .exres-own").count()) await page.locator("#exsheet .exres-own").click();
+  else await page.locator('#exsheet [data-act="sheet-close"]').first().click();   // already in today's workout: the picker hides it
+  await page.waitForSelector("#open-card");
   await page.waitForFunction(n => document.documentElement.lang === "ar" || document.querySelector("#open-card .ex-name")?.textContent.trim().toLowerCase() === n.toLowerCase(), name);
 };
 const bwChip = page => page.locator('#open-card [data-act="bw-toggle"]');
@@ -1377,28 +1383,32 @@ test("bodyweight: an old pull-up session that has the body weight typed in does 
 // ---- injuries ----
 const AVOID_WRIST = "avoid=" + encodeURIComponent(JSON.stringify({ areas: ["wrist"] }));
 const openExSheet = async page => { await page.locator('#view-log [data-act="open-exsheet"]').first().click(); await page.waitForSelector("#exsheet[open]"); };
+const exSearch = async (page, q) => { await page.locator("#exsheet #ex-search").fill(q); await page.waitForTimeout(150); };
+const exNames = page => page.locator("#exsheet .exres[data-name]").evaluateAll(els => els.map(e => e.dataset.name));
 
 test("injuries: suggestions leave out what loads an avoided area and say so; Show all brings them back", async () => {
   const { page, ctx } = await open(AVOID_WRIST);
   await startPush(page);
   await openExSheet(page);
-  let sheet = await page.locator("#exsheet").innerText();
-  assert.ok(!sheet.includes("Incline Barbell Press"), "it loads the wrist");
-  assert.ok(sheet.includes("Machine Chest Press"), "it does not");
-  assert.ok(/injur/i.test(sheet), sheet.slice(0, 600));
+  await exSearch(page, "incline barbell press");
+  assert.ok(!(await exNames(page)).includes("Incline Barbell Press"), "it loads the wrist");
+  await exSearch(page, "machine chest press");
+  assert.ok((await exNames(page)).includes("Machine Chest Press"), "it does not");
+  assert.ok(/injur/i.test(await page.locator("#exsheet").innerText()));
   await page.locator('#exsheet [data-act="gym-showall"]').click();
-  sheet = await page.locator("#exsheet").innerText();
-  assert.ok(sheet.includes("Incline Barbell Press"), "Show all shows everything");
+  await exSearch(page, "incline barbell press");
+  assert.ok((await exNames(page)).includes("Incline Barbell Press"), "Show all shows everything");
   await ctx.close();
 });
 
-test("injuries: the type-ahead list drops avoided library names but keeps what is already on the day", async () => {
+test("injuries: the picker search drops avoided library names and what is already in the workout", async () => {
   const { page, ctx } = await open(AVOID_WRIST);
   await startPush(page);
   await openExSheet(page);
-  const opts = await page.locator("#exl-sheet option").evaluateAll(os => os.map(o => o.value));
+  await exSearch(page, "barbell press");
+  const opts = await exNames(page);
   assert.ok(!opts.includes("Incline Barbell Press"), opts.join(","));
-  assert.ok(opts.includes("Bench Press"), "Bench Press is on the day, so it stays");
+  assert.ok(!opts.includes("Bench Press"), "Bench Press is already on today's workout");
   await ctx.close();
 });
 
@@ -1406,9 +1416,9 @@ test("injuries: with nothing avoided suggestions are exactly as before", async (
   const { page, ctx } = await open();
   await startPush(page);
   await openExSheet(page);
-  const sheet = await page.locator("#exsheet").innerText();
-  assert.ok(sheet.includes("Incline Barbell Press"));
-  assert.ok(!/injur/i.test(sheet));
+  await exSearch(page, "incline barbell press");
+  assert.ok((await exNames(page)).includes("Incline Barbell Press"));
+  assert.ok(!/injur/i.test(await page.locator("#exsheet").innerText()));
   await ctx.close();
 });
 
@@ -1433,7 +1443,8 @@ test("injuries: tapping an area presses its chip, counts the hidden exercises, a
   assert.equal(await areaChip(page, "wrist").getAttribute("aria-pressed"), "true");
   assert.ok(/\d+ exercises hidden/i.test(await page.locator("#view-gym").innerText()));
   await tab(page, "today"); await startPush(page); await openExSheet(page);
-  assert.ok(!(await page.locator("#exsheet").innerText()).includes("Incline Barbell Press"));
+  await exSearch(page, "incline barbell press");
+  assert.ok(!(await exNames(page)).includes("Incline Barbell Press"));
   await page.locator('#exsheet [data-act="sheet-close"]').first().click();
   await openGym(page);
   assert.equal(await areaChip(page, "wrist").getAttribute("aria-pressed"), "true", "still chosen after leaving and coming back");
@@ -1576,6 +1587,7 @@ test("injuries: Show all keeps the warning on the exercises it brings back", asy
   await startPush(page);
   await openExSheet(page);
   await page.locator('#exsheet [data-act="gym-showall"]').click();
+  await exSearch(page, "incline barbell press");
   assert.equal(await page.locator('#exsheet [data-name="Incline Barbell Press"] .avoidtag').count(), 1);
   assert.equal(await page.locator('#exsheet [data-name="Machine Chest Press"] .avoidtag').count(), 0);
   await ctx.close();
@@ -2408,7 +2420,7 @@ test("library: in Arabic a dataset exercise shows its Arabic name and the steps 
 // ---- library expansion: search in the Add exercise sheet ----
 const openAddSheet = async page => { await page.locator('#view-log [data-act="open-exsheet"]').first().click(); await page.waitForSelector("#exsheet[open]"); };
 const searchBox = page => page.locator("#exsheet #ex-search");
-const resRows = page => page.locator("#exsheet .exres");
+const resRows = page => page.locator("#exsheet .exres:not(.exres-own)");
 
 test("search: typing finds exercises of the whole library with muscle and equipment tags, and tapping one adds it", async () => {
   const { page, ctx, errors } = await open("", undefined, undefined, gifHost);
@@ -2434,9 +2446,9 @@ test("search: words in any order, a message when nothing matches, and the show m
   await page.locator("#exsheet .exres-none").waitFor();
   await searchBox(page).fill("dumbbell");
   await resRows(page).first().waitFor();
-  assert.equal(await resRows(page).count(), 20);
+  assert.equal(await resRows(page).count(), 8);
   await page.locator('#exsheet [data-act="ex-search-more"]').click();
-  assert.equal(await resRows(page).count(), 40);
+  assert.ok((await resRows(page).count()) > 8);
   await ctx.close();
 });
 
@@ -2747,4 +2759,54 @@ test("a broken or unreachable version.json shows nothing and breaks nothing", as
   assert.equal(await off.page.locator(".updatecard").count(), 0);
   assert.deepEqual(off.errors, []);
   await off.ctx.close();
+});
+
+// ---- one exercise picker (muscle tabs, ranked search, Add and Swap in the Days editor) ----
+test("picker: on a push day a search for press shows no leg rows above the 'more in other muscles' button", async () => {
+  const { page, ctx, errors } = await open("", undefined, undefined, gifHost);
+  await startPush(page); await openAddSheet(page);
+  assert.equal(await page.locator('#exsheet [data-act="ex-tab"][aria-pressed="true"]').count(), 1);
+  assert.ok((await resRows(page).count()) <= 8, "a short list");
+  await searchBox(page).fill("press");
+  const btn = page.locator('#exsheet [data-act="ex-other"]');
+  await btn.waitFor();
+  const before = await page.locator("#exsheet .exres[data-name]:not(.exres-own)").evaluateAll(els => els.map(e => e.querySelector(".tag2").textContent));
+  assert.ok(!before.some(m => /Quads|Hamstrings|Calves/.test(m)), before.join(","));
+  await btn.click();
+  const after = await page.locator("#exsheet .exres[data-name]:not(.exres-own)").evaluateAll(els => els.map(e => e.querySelector(".tag2").textContent));
+  assert.ok(after.length > before.length, "other muscles show after the button");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("picker: Days editor + Add exercise adds (sheet stays open) and Swap replaces in place", async () => {
+  const { page, ctx, errors } = await open("", undefined, undefined, gifHost);
+  await tab(page, "plan");
+  await page.locator('#view-days .daysum').first().click();
+  const items = () => page.locator("#view-days .exlist .t").allTextContents();
+  const start = await items();
+  await page.locator('#view-days [data-act="day-add-ex"]').click();
+  await page.waitForSelector("#exsheet[open]");
+  await searchBox(page).fill("dumbbell fly");
+  await resRows(page).first().waitFor();
+  const name = (await resRows(page).first().locator("b").textContent()).trim();
+  await resRows(page).first().click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("#exsheet[open]").count(), 1, "stays open for more");
+  assert.equal((await items()).length, start.length + 1);
+  assert.equal((await items()).at(-1).trim().toLowerCase().replace(/\s+/g, " ").includes(name.toLowerCase().slice(0, 8)), true);
+  await page.locator('#exsheet [data-act="sheet-close"]').first().click();
+  await page.locator('#view-days [data-act="swap-dex"][data-k="0"]').click();
+  await page.waitForSelector("#exsheet[open]");
+  assert.match(await page.locator("#exsheet .sheet-head h2").textContent(), /Swap/);
+  await searchBox(page).fill("cable crossover");
+  await resRows(page).first().waitFor();
+  await resRows(page).first().click();
+  await page.waitForTimeout(300);
+  const now = await items();
+  assert.equal(now.length, start.length + 1);
+  assert.notEqual(now[0], start[0]);
+  assert.equal(await page.locator("#exsheet[open]").count(), 0, "closed after a swap");
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });

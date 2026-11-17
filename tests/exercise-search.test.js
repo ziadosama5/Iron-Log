@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchExercises } from "../public/exercise-search.js";
+import { searchExercises, rankForContext } from "../public/exercise-search.js";
 import { ALL_EX, EQUIPMENT, equipmentOf, muscleOf, gymFilter } from "../public/exercise-library.js";
 import { AR } from "../public/lang-ar.js";
 
@@ -58,4 +58,19 @@ test("results are unique and stable between calls", () => {
   const r = searchExercises("press", opts());
   assert.equal(new Set(r).size, r.length);
   assert.deepEqual(r, searchExercises("press", opts()));
+});
+
+test("rankForContext: focus muscles first (curated first), the rest apart, search order kept", () => {
+  const m = { a: "Chest", b: "Quads", c: "Chest", d: "Back", e: "Chest" };
+  const r = rankForContext(["a", "b", "c", "d", "e"], { muscleOf: n => m[n], focus: ["Chest"], curated: n => n === "c" });
+  assert.deepEqual(r.inFocus, ["c", "a", "e"]);
+  assert.deepEqual(r.other, ["b", "d"]);
+});
+
+test("rankForContext: empty focus puts everything in focus; a Set works as curated; unknown muscle goes to other", () => {
+  const r = rankForContext(["x", "y"], { muscleOf: () => "Back", focus: [], curated: new Set(["y"]) });
+  assert.deepEqual(r.inFocus, ["y", "x"]);
+  assert.deepEqual(r.other, []);
+  const q = rankForContext(["x"], { muscleOf: () => null, focus: ["Back"], curated: new Set() });
+  assert.deepEqual(q, { inFocus: [], other: ["x"] });
 });

@@ -432,6 +432,9 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
 .prow:not([aria-disabled="true"]){border-style:solid;border-color:var(--accent);color:var(--fg)}
 .ex-top{display:flex;gap:12px;align-items:flex-start}
 .ex-name[data-act]{cursor:pointer}
+.extabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.extabs .chip{flex:none;white-space:nowrap}
+.exres-own b{color:var(--accent)}
 .exres-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .exres{appearance:none;display:flex;align-items:center;gap:10px;text-align:start;width:100%;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-btn);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}
 .exres-img{flex:none;width:44px;height:44px;border-radius:10px;background:#fff;object-fit:contain;border:1px solid var(--line)}
@@ -639,10 +642,10 @@ import { installBackButton, isNative, nativeGoogleCredential, nativeSignOut } fr
 installBackButton();
 if(isNative()) { const r=document.getElementById("pics-row"); if(r) r.style.display="none"; } // every picture is already inside the app
 import { weeklyCounts, weightSeries, weightChange, caloriesWeek, topLifts, prsThisMonth, yearActivity, cacheKey } from "./overview.js";
-import { LIB, CURATED_LIB, MUSCLES, ALL_EX, TEMPLATES, EQUIPMENT, equipmentOf, migrateProgram, PROGRAM_VERSION, resolveAlias, gymFilter, hiddenCount, GYM_PRESETS, gymCounts, sameGym, typeaheadNames } from "./exercise-library.js";
+import { LIB, CURATED_LIB, isCurated, MUSCLES, ALL_EX, TEMPLATES, EQUIPMENT, equipmentOf, migrateProgram, PROGRAM_VERSION, resolveAlias, gymFilter, hiddenCount, GYM_PRESETS, gymCounts, sameGym, typeaheadNames } from "./exercise-library.js";
 import { infoFor } from "./exercise-info.js";
 import { gifUrl, stillUrl, gifUrls, stillUrls } from "./exercise-gifs.js";
-import { searchExercises } from "./exercise-search.js";
+import { searchExercises, rankForContext } from "./exercise-search.js";
 import { LOOKS, cleanLook, savedLookOf, suggestLook, shouldPickLook, accentPresetsFor, defaultAccentFor, envFor } from "./looks.js";
 import { loadLayout, buildCtx } from "./looks/layout.js";
 import { registerLang, setLang, isRtl, detectLang, withLang, t, tn, nameOf, reverseName, locale, trDom } from "./i18n.js";
@@ -1374,24 +1377,14 @@ function nextDay(){
   const i=dayIndex(done[done.length-1].dayId); return state.days[(i+1)%state.days.length];
 }
 function lastTrained(dayId){ const w=sorted().filter(w=>w.dayId===dayId && w.entries.some(e=>e.sets.length)); return w.length?w[w.length-1].date:null; }
-// Suggestion chips for one muscle: first 6, "Show more" for the rest (open state per key in state.showAllEx).
 // A long list cut to `limit` rows with a Show all / Show fewer button (open state per key in state.showMore, session only).
 function moreList(items,key,limit=5){
   const open=!!state.showMore[key], v=visibleItems(items,open,limit);
   return {shown:v.shown, btn:items.length>limit?`<button class="btn ghost small" data-act="more-list" data-k="${key}" aria-expanded="${open}">${open?t("Show fewer"):t("Show all ({n})",{n:items.length})}</button>`:""};
 }
-function chipRow(items,key,act,extra=""){
-  const open=!!(state.showAllEx||{})[key], v=visibleItems(items,open);
-  return `<div class="chips">${v.shown.map(n=>`${chipInfo(`<button class="chip add" data-act="${act}"${extra} data-name="${esc(n)}">${esc(nameOf("ex",n))}${warnMark(n)}</button>`,n)}`).join("")}</div>`+
-    (items.length>6?`<button class="btn ghost small" data-act="more-ex" data-k="${esc(key)}" aria-expanded="${open}">${open?t("Show fewer"):t("Show more ({n})",{n:items.length-6})}</button>`:"");
-}
 // My Gym: the equipment filter in use (null = show everything). The "Show all" switch lasts for the session.
 const activeGym=()=>state.showAllGym?null:state.settings.gym;
 const activeAvoid=()=>state.showAllGym?null:state.settings.avoid;   // "Show all" lifts the gym filter and the injuries filter together
-function suggestionsFor(focus, exclude){
-  const ex = exclude.map(x=>x.toLowerCase());
-  return (focus||[]).map(m=>({muscle:m, items:avoidFilter(gymFilter(LIB[m].filter(n=>!ex.includes(n.toLowerCase())),activeGym()),activeAvoid())})).filter(g=>g.items.length);
-}
 // The "Hiding N exercises" line under suggestion chips, with its switch. "" when the gym is unset or nothing is hidden.
 function gymNote(focus, exclude){
   const gym=state.settings.gym, avoid=state.settings.avoid, ex=exclude.map(x=>x.toLowerCase());
@@ -1587,28 +1580,74 @@ function completeCard(w){
     <span class="prev">${tn("{n} set","{n} sets",sets)} · ${t("{n} kg moved",{n:kg(volume)})}${ek?` · ${t("{n} kcal exercise",{n:ek.toLocaleString("en-US")})}`:""}</span>
     <span class="prev">Tap any exercise above to edit it.</span></div>`;
 }
-// "+ Exercise" sheet: today's suggestions, free-workout muscle chips and the type-any-exercise form.
-// Search over the whole library (curated + dataset exercises), through the gym and injury filters, minus what is already in today's workout.
-const exSearchState=()=>state.exSearch||(state.exSearch={q:"",n:20});
-function exResultsHtml(){
-  const S=exSearchState(); if(!S.q.trim()) return "";
-  const w=workoutFor(state.date), have=new Set((w?w.entries:[]).map(e=>e.ex.toLowerCase()));
-  const names=avoidFilter(gymFilter(ALL_EX.filter(n=>!have.has(n.toLowerCase())),activeGym()),activeAvoid());
-  const found=searchExercises(S.q,{names,label:n=>nameOf("ex",n),equipmentLabels:n=>(equipmentOf(n)||[]).map(eqLabel),muscleLabel:n=>nameOf("muscle",muscleOf(n)||"")});
-  if(!found.length) return `<p class="prev exres-none">${t("No exercise found")}</p>`;
-  const shown=found.slice(0,S.n), eq=n=>(equipmentOf(n)||[]).slice(0,2).map(eqLabel);
-  return `<div class="exres-list">${shown.map(n=>{ const still=stillUrl(n); return `<button type="button" class="exres" data-act="add-ex" data-name="${esc(n)}">${still?`<img class="exres-img" src="${esc(still)}" crossorigin="anonymous" loading="lazy" decoding="async" width="44" height="44" alt="">`:`<span class="exres-img"></span>`}<span class="exres-t"><b>${esc(nameOf("ex",n))}</b><span class="tagrow"><span class="tag2">${esc(nameOf("muscle",muscleOf(n)||""))}</span>${eq(n).map(x=>`<span class="tag2">${esc(x)}</span>`).join("")}</span></span></button>`; }).join("")}</div>`
-    +(found.length>shown.length?`<button type="button" class="btn ghost small" data-act="ex-search-more">${t("Show more ({n})",{n:found.length-shown.length})}</button>`:"");
+// "+ Exercise" sheet = the one exercise picker (workout, Days editor "+ Add exercise", Swap). state.exPick = {mode:"workout"} | {mode:"day",dayId} | {mode:"swap",dayId,k}.
+// Muscle tabs (the context's muscles first, then All), a short list (curated, popular first; dataset exercises only after Show more), and a search that ranks the context's muscles first.
+const exSearchState=()=>state.exSearch||(state.exSearch={q:"",n:8,tab:null,other:false});
+function exPickCtx(){
+  const P=state.exPick||{mode:"workout"};
+  if(P.mode==="workout"){
+    const w=workoutFor(state.date), day=w&&dayById(w.dayId);
+    const muscles=day?day.focus.slice():[...new Set((w?w.entries:[]).map(e=>muscleOf(e.ex)).filter(Boolean))];
+    return {P,muscles,have:(w?w.entries:[]).map(e=>e.ex),title:t("Add an exercise"),free:!day};
+  }
+  const d=dayById(P.dayId)||{focus:[],exercises:[]};
+  let muscles=d.focus.slice(), title=t("Add an exercise");
+  if(P.mode==="swap"){ const cur=d.exercises[P.k], m=cur&&muscleOf(cur); if(m) muscles=[m,...muscles.filter(x=>x!==m)]; title=t("Swap {name}",{name:nameOf("ex",cur||"")}); }
+  return {P,muscles,have:d.exercises.filter((n,i)=>!(P.mode==="swap"&&i===P.k)),title,free:!muscles.length};
 }
+function exTabs(C){ return [...C.muscles,"All",...(C.free?MUSCLES.filter(m=>!C.muscles.includes(m)):[])]; }
+function exActiveTab(C){ const S=exSearchState(), tabs=exTabs(C); return S.tab&&tabs.includes(S.tab)?S.tab:(C.muscles.length?C.muscles[0]:"All"); }
+function exRowHtml(n){
+  const still=stillUrl(n), eq=(equipmentOf(n)||[]).slice(0,2).map(eqLabel);
+  return `<button type="button" class="exres" data-act="ex-pick" data-name="${esc(n)}">${still?`<img class="exres-img" src="${esc(still)}" crossorigin="anonymous" loading="lazy" decoding="async" width="44" height="44" alt="">`:`<span class="exres-img"></span>`}<span class="exres-t"><b>${esc(nameOf("ex",n))}${warnMark(n)}</b><span class="tagrow"><span class="tag2">${esc(nameOf("muscle",muscleOf(n)||""))}</span>${eq.map(x=>`<span class="tag2">${esc(x)}</span>`).join("")}</span></span></button>`;
+}
+function exTabsHtml(C){
+  const active=exActiveTab(C);
+  return exTabs(C).map(m=>`<button type="button" class="chip" data-act="ex-tab" data-m="${esc(m)}" aria-pressed="${m===active}">${esc(m==="All"?t("All"):nameOf("muscle",m))}</button>`).join("");
+}
+function exResultsHtml(){
+  const S=exSearchState(), C=exPickCtx(), tab=exActiveTab(C), q=S.q.trim();
+  const have=new Set(C.have.map(x=>x.toLowerCase())), keep=l=>avoidFilter(gymFilter(l.filter(n=>!have.has(n.toLowerCase())),activeGym()),activeAvoid());
+  const more=(n,act)=>`<button type="button" class="btn ghost small" data-act="${act}">${n}</button>`;
+  const list=a=>`<div class="exres-list">${a.map(exRowHtml).join("")}</div>`;
+  if(!q){
+    const cur=keep(tab==="All"?MUSCLES.flatMap(m=>CURATED_LIB[m]||[]):(CURATED_LIB[tab]||[]));
+    const curSet=new Set(cur), full=tab==="All"?cur:cur.concat(keep(LIB[tab]||[]).filter(n=>!curSet.has(n)));
+    const vis=S.n<cur.length?cur.slice(0,S.n):full.slice(0,S.n), left=(S.n<cur.length?cur.length:full.length)-vis.length;
+    if(!vis.length) return `<p class="prev exres-none">${t("No exercise found")}</p>`;
+    return list(vis)+(left>0?more(t("Show more ({n})",{n:left}),"ex-search-more"):"");
+  }
+  const found=searchExercises(q,{names:keep(ALL_EX),label:n=>nameOf("ex",n),equipmentLabels:n=>(equipmentOf(n)||[]).map(eqLabel),muscleLabel:n=>nameOf("muscle",muscleOf(n)||"")});
+  const focus=tab==="All"?C.muscles:[tab], R=rankForContext(found,{muscleOf,focus,curated:isCurated});
+  const lq=q.toLowerCase(), exact=R.other.filter(n=>n.toLowerCase()===lq||nameOf("ex",n).toLowerCase()===lq);   // a name typed in full always comes first, whatever its muscle
+  if(exact.length){ R.inFocus=[...exact,...R.inFocus]; R.other=R.other.filter(n=>!exact.includes(n)); }
+  let h="";
+  if(!found.length) h+=`<p class="prev exres-none">${t("No exercise found")}</p>`;
+  const vis=R.inFocus.slice(0,S.n);
+  if(vis.length) h+=list(vis)+(R.inFocus.length>vis.length?more(t("Show more ({n})",{n:R.inFocus.length-vis.length}),"ex-search-more"):"");
+  if(R.other.length){
+    if(!vis.length||S.other){ const o=R.other.slice(0,S.other?R.other.length:S.n); h+=list(o)+(o.length<R.other.length?more(t("Show more ({n})",{n:R.other.length-o.length}),"ex-search-more"):""); }
+    else h+=more(t("{n} more in other muscles",{n:R.other.length}),"ex-other");
+  }
+  const c=canonical(q);
+  if(![...exerciseNames(),...ALL_EX].some(n=>same(n,c))) h+=`<div class="exres-list"><button type="button" class="exres exres-own" data-act="ex-pick" data-name="${esc(c)}"><span class="exres-t"><b>${esc(t("Add “{q}” as my own exercise",{q}))}</b></span></button></div>`;
+  return h;
+}
+function exNoteHtml(C){ const tab=exActiveTab(C); return gymNote(tab==="All"?(C.muscles.length?C.muscles:MUSCLES):[tab],C.have); }
 function exSheetHtml(){
-  const w=workoutFor(state.date), day=w&&dayById(w.dayId), names=(w?w.entries:[]).map(e=>e.ex);
-  const chips=(list,key)=>chipRow(list,key,"add-ex");
-  const sugg=suggestionsFor(day?day.focus:[], names);
-  let h=`<div class="sheet-head"><h2>Add an exercise</h2><button class="btn ghost small" data-act="sheet-close" aria-label="Close">✕</button></div><div class="stack"><div class="stack" style="gap:6px"><input id="ex-search" type="search" inputmode="search" autocomplete="off" placeholder="${esc(t("Search all exercises"))}" aria-label="${esc(t("Search all exercises"))}" value="${esc(exSearchState().q)}"><div id="ex-results" aria-live="polite">${exResultsHtml()}</div></div>`;
-  if (sugg.length) h += sugg.map(g=>`<div class="stack" style="gap:6px"><span class="label">${esc(nameOf("muscle",g.muscle))}</span>${chips(g.items,"sheet:"+g.muscle)}</div>`).join("");
-  else if (!day) h += `<div class="chips">${MUSCLES.map(m=>`<button class="chip" data-act="free-focus" data-m="${esc(m)}" aria-pressed="${(state.freeFocus||[]).includes(m)}">${esc(nameOf("muscle",m))}</button>`).join("")}</div>${
-      (state.freeFocus||[]).length ? suggestionsFor(state.freeFocus, names).map(g=>chips(g.items,"sheet:"+g.muscle)).join("") : `<span class="prev">Pick a muscle group to see suggestions.</span>`}`;
-  return h + (day?gymNote(day.focus,names):gymNote(state.freeFocus||[],names)) + `<form class="row" id="add-ex-form" autocomplete="off"><input id="new-ex" list="exl-sheet" placeholder="Or type any exercise" style="flex:1 1 180px"><button class="btn primary" type="submit">Add</button></form>${exDatalist("exl-sheet",day?day.focus:(state.freeFocus||[]))}</div>`;
+  const C=exPickCtx();
+  return `<div class="sheet-head"><h2>${esc(C.title)}</h2><button class="btn ghost small" data-act="sheet-close" aria-label="Close">✕</button></div><div class="stack"><input id="ex-search" type="search" inputmode="search" autocomplete="off" placeholder="${esc(t("Search all exercises"))}" aria-label="${esc(t("Search all exercises"))}" value="${esc(exSearchState().q)}"><div class="extabs" id="ex-tabs">${exTabsHtml(C)}</div><div id="ex-results" aria-live="polite">${exResultsHtml()}</div><div id="ex-note">${exNoteHtml(C)}</div></div>`;
+}
+function redrawPicker(){ const C=exPickCtx(), a=$("#ex-tabs"), b=$("#ex-results"), c=$("#ex-note"); if(a) a.innerHTML=exTabsHtml(C); if(b) b.innerHTML=exResultsHtml(); if(c) c.innerHTML=exNoteHtml(C); }
+function openExPicker(pick){ state.exPick=pick; openSheet("#exsheet"); }
+function pickExercise(name){
+  const C=exPickCtx(), P=C.P;
+  if(P.mode==="workout"){ addExerciseToWorkout(name); return; }
+  const n=canonical(name.trim()); if(!n) return;
+  const d=dayById(P.dayId); if(!d) return;
+  if(d.exercises.some((x,i)=>same(x,n)&&!(P.mode==="swap"&&i===P.k))){ toast(t("{name} is already on this day",{name:nameOf("ex",n)})); return; }
+  if(P.mode==="swap"){ editDays(ds=>{ ds.find(x=>x.id===P.dayId).exercises[P.k]=n; }); closeSheet("#exsheet"); return; }
+  editDays(ds=>ds.find(x=>x.id===P.dayId).exercises.push(n)); toast(t("Added {name}",{name:nameOf("ex",n)})); redrawPicker();
 }
 function cardioSheetHtml(){
   return `<div class="sheet-head"><h2>Cardio</h2><button class="btn ghost small" data-act="sheet-close" aria-label="Close">✕</button></div>${cardioCard()}`;
@@ -1622,7 +1661,7 @@ function planSheetHtml(){
     <div class="stack" style="margin-top:10px"><button class="btn" data-act="journey-open">Plan my training</button><button class="btn" data-act="add-day">Add a day</button><button class="btn" data-act="change-split">Change split</button></div>`;
 }
 function openSheet(id){
-  if(id==="#exsheet") state.exSearch={q:"",n:20};
+  if(id==="#exsheet") state.exSearch={q:"",n:8,tab:null,other:false};
   const d=$(id); d.innerHTML=sheetHtml(id);
   if(!d.open){ d.showModal(); history.pushState({sheet:id},""); }
 }
@@ -1660,8 +1699,6 @@ function dayPicker(w){
     ${w?`<div class="row"><button class="btn ghost" data-act="cancel-pick">${esc(t("Keep {name}",{name:w.dayName?nameOf("day",w.dayName):t("current workout")}))}</button></div>`:""}
   </div>`;
 }
-// Suggestions while typing an exercise: limited to the muscles of the day (or the picked free-workout muscles); no focus = all.
-function exDatalist(id,focus){ return `<datalist id="${id}">${typeaheadNames({history:exerciseNames(),dayNames:state.days.flatMap(d=>d.exercises||[]),all:avoidFilter(ALL_EX,activeAvoid()),gym:activeGym(),focus}).map(n=>`<option value="${esc(nameOf("ex",n))}">`).join("")}</datalist>`; }
 /* cardio card (Today tab) */
 const CARDIO_LABEL={treadmill:"Treadmill",elliptical:"Elliptical",bike:"Bike",other:"Other"};
 const INT_LABEL={easy:"Easy",moderate:"Moderate",hard:"Hard"};
@@ -1704,7 +1741,6 @@ function fillHowto(name,alive){
   });
 }
 function infoBtn(name){ return infoOf(name) ? `<button class="infobtn" data-act="ex-info" data-name="${esc(name)}" aria-label="${esc(t("About {name}",{name:nameOf("ex",name)}))}"><span class="ib" aria-hidden="true">!</span></button>` : ""; }
-function chipInfo(chip,name){ const i=infoBtn(name); return i ? `<span class="chipgrp">${chip}${i}</span>` : chip; }
 /* ---------- exercise demo: GIF (thumbnail on the card), line drawings as the fallback ---------- */
 // Fetches the GIFs of the day's exercises once in the background (the service worker keeps them), so they are there at the gym.
 const warmedDemos=new Set();
@@ -2056,14 +2092,13 @@ function renderDays(){
       cut();
       eh += `<div class="stack" style="gap:6px"><span class="label">Exercises, in order</span>
         ${d.exercises.length?`<ol class="exlist">${d.exercises.map((n,k)=>`<li data-k="${k}"><button type="button" class="draghandle" data-drag="ex" data-id="${d.id}" data-k="${k}" aria-label="${esc(t("Drag to reorder {name}",{name:nameOf("ex",n)}))}"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button><span class="n">${k+1}</span><span class="t">${esc(nameOf("ex",n))}</span>${warnMark(n)}${infoBtn(n)}
-          <button class="btn ghost small danger" data-act="rm-dex" data-id="${d.id}" data-k="${k}" aria-label="${esc(t("Remove {name}",{name:nameOf("ex",n)}))}">✕</button></li>`).join("")}</ol>`:`<span class="prev">Tap suggestions below or type an exercise.</span>`}</div>
+          <button class="btn ghost small" data-act="swap-dex" data-id="${d.id}" data-k="${k}" aria-label="${esc(t("Swap {name}",{name:nameOf("ex",n)}))}">${t("Swap")}</button><button class="btn ghost small danger" data-act="rm-dex" data-id="${d.id}" data-k="${k}" aria-label="${esc(t("Remove {name}",{name:nameOf("ex",n)}))}">✕</button></li>`).join("")}</ol>`:`<span class="prev">Tap + Add exercise to build this day.</span>`}</div>
 `;
       cut();
-      eh += `${(()=>{ const s=suggestionsFor(d.focus,d.exercises), note=gymNote(d.focus,d.exercises); return s.length?`<div class="stack" style="gap:10px"><span class="label">Suggestions</span>${s.map(g=>`<div class="stack" style="gap:6px"><span class="prev">${esc(nameOf("muscle",g.muscle))}</span>${chipRow(g.items,"day:"+d.id+":"+g.muscle,"add-dex",` data-id="${d.id}"`)}</div>`).join("")}${note}</div>`:(d.focus.length?note:`<span class="prev">Pick the muscles this day trains to get exercise suggestions.</span>`); })()}
+      eh += `<div class="stack" style="gap:6px"><button class="btn" data-act="day-add-ex" data-id="${d.id}">${t("+ Add exercise")}</button>${gymNote(d.focus,d.exercises)}</div>
 `;
       cut();
-      eh += `<form class="row" data-form="add-dex" data-id="${d.id}" autocomplete="off"><input list="exl-${d.id}" placeholder="Type any exercise" style="flex:1 1 180px"><button class="btn" type="submit">Add</button></form>${exDatalist("exl-"+d.id,d.focus)}
-`;
+      eh += "";
       cut();
       eh += `<div class="row" style="justify-content:space-between">
           <div class="row" style="gap:4px"><button class="btn ghost small" data-act="mv-day" data-id="${d.id}" data-d="-1" ${i===0?"disabled":""}>Move day up</button><button class="btn ghost small" data-act="mv-day" data-id="${d.id}" data-d="1" ${i===state.days.length-1?"disabled":""}>Move day down</button></div>
@@ -3352,7 +3387,7 @@ function drawLooks(){
   box.innerHTML=LOOKS.map(l=>`<button type="button" class="look-tile" data-act="look-set" data-v="${l}" aria-pressed="${cur===l}">${lookPreviewHtml(l)}<span>${esc(t(LOOK_NAME[l]))}</span></button>`).join("");
 }
 document.addEventListener("input",e=>{ if(e.target.id==="accent-custom"){ applyAccent(e.target.value); const c=e.target.closest(".swatch"); document.querySelectorAll("#accent-swatches .swatch").forEach(b=>b.setAttribute("aria-pressed",b===c)); } });
-document.addEventListener("input",e=>{ if(e.target.id==="ex-search"){ const S=exSearchState(); S.q=e.target.value; S.n=20; const box=$("#ex-results"); if(box) box.innerHTML=exResultsHtml(); } });
+document.addEventListener("input",e=>{ if(e.target.id==="ex-search"){ const S=exSearchState(); S.q=e.target.value; S.n=8; S.other=false; const box=$("#ex-results"); if(box) box.innerHTML=exResultsHtml(); } });
 document.addEventListener("input",e=>{ if(e.target.id==="find-q") state.friends.q=e.target.value; if(state.journey&&e.target.id==="jr-height") state.journey.about.height=e.target.value; if(state.journey&&e.target.id==="jr-year") state.journey.about.birthYear=e.target.value; });
 try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyAccent(currentAccent(),false)); }catch(e){}
 
@@ -3535,7 +3570,6 @@ document.addEventListener("submit",e=>{
     setAvoid({ ...a, exercises: [...(a.exercises||[]), name] }, true);
     return;
   }
-  if(f.id==="add-ex-form"){ addExerciseToWorkout($("#new-ex").value); }
   if(f.id==="profile-form"){
     const fd=new FormData(f), num=v=>{ const n=parseFloat(String(v).replace(",",".")); return isFinite(n)?n:null; };
     const p={sex:fd.get("sex")||null, height:num(fd.get("height")), birthYear:num(fd.get("birthYear")), goal:fd.get("goal")||null};
@@ -3557,9 +3591,6 @@ document.addEventListener("submit",e=>{
     if(!any){ toast(t("Enter at least one value, like your body weight")); return; }
     e.updated=Date.now(); store.saveBody(e); renderBody(); toast(t("Entry saved for {d}",{d:fmtDate(state.bdate)}));
   }
-  if(f.dataset.form==="add-dex"){ const v=f.querySelector("input").value.trim(); if(!v) return; const n=canonical(v);
-    const d=dayById(f.dataset.id); if(d.exercises.some(x=>same(x,n))){ toast(t("{name} is already on this day",{name:nameOf("ex",n)})); return; }
-    editDays(ds=>ds.find(x=>x.id===f.dataset.id).exercises.push(n)); setTimeout(()=>document.querySelector(`[data-form="add-dex"] input`)?.focus(),0); }
 });
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");
@@ -3618,7 +3649,7 @@ document.addEventListener("click",e=>{
     case "body-full": state.bodyFull=true; renderBody(); break;
     case "jump-ex": stopEditing(); state.openEx=b.dataset.name; renderLog(); break;
     case "next-ex": case "prev-ex":{ const w=workoutFor(state.date), n=w?w.entries.length:0; if(n>1){ const k=(ei+(b.dataset.act==="next-ex"?1:n-1))%n; stopEditing(); state.openEx=w.entries[k].ex; renderLog(); scrollToOpen(); } break; }
-    case "open-exsheet": openSheet("#exsheet"); break;
+    case "open-exsheet": openExPicker({mode:"workout"}); break;
     case "open-cardiosheet": openSheet("#cardiosheet"); break;
     case "sheet-close": closeSheet("#exsheet"); closeSheet("#cardiosheet"); closeSheet("#mealsheet"); closeSheet("#plansheet"); closeSheet("#targetsheet"); break;
     case "open-plansheet": openSheet("#plansheet"); break;
@@ -3684,8 +3715,10 @@ document.addEventListener("click",e=>{
       if(next){ scrollToOpen(); toast(t("Next up: {name}",{name:nameOf("ex",next.ex)})); } else { window.scrollTo({top:0,behavior:"smooth"}); toast(t("Workout complete. Nice work!")); }
       break; }
     case "undone-ex":{ stopEditing(); const w=ensureWorkout(); w.entries[ei].done=false; state.openEx=w.entries[ei].ex; store.save(w); renderLog(); break; }
-    case "add-ex": addExerciseToWorkout(b.dataset.name); break;
-    case "ex-search-more": exSearchState().n+=20; { const box=$("#ex-results"); if(box) box.innerHTML=exResultsHtml(); } break;
+    case "ex-pick": pickExercise(b.dataset.name); break;
+    case "ex-search-more": exSearchState().n+=8; redrawPicker(); break;
+    case "ex-other": exSearchState().other=true; redrawPicker(); break;
+    case "ex-tab": { const S=exSearchState(); S.tab=b.dataset.m; S.n=8; S.other=false; redrawPicker(); break; }
     case "journey-open":{ const ps=$("#plansheet"); if(ps.open){ let done=false; const open2=()=>{ if(done) return; done=true; openJourney(false); }; window.addEventListener("popstate",open2,{once:true}); setTimeout(open2,400); closeSheet("#plansheet"); } else openJourney(false); break; }
     case "ch-new": case "ch-form-cancel": case "ch-weeks": case "ch-start": case "ch-friend": case "ch-to-friends": case "ch-create": case "ch-open": case "ch-back": case "ch-accept": case "ch-decline": case "ch-confirm": case "ch-no": case "ch-leave-yes": case "ch-delete-yes": chClick(b.dataset.act,b.dataset); break;
     case "delete-open": state.del=null; go("delete"); break;
@@ -3726,8 +3759,6 @@ document.addEventListener("click",e=>{
     case "gym-showall": state.showAllGym=!state.showAllGym; render(); refreshSheets(); break;
     case "board-set": state.board=b.dataset.v==="month"||b.dataset.v==="level"?b.dataset.v:"week"; lsSet("ironlog.board",state.board); renderFriends(); break;
     case "more-list":{ const k=b.dataset.k; state.showMore[k]=!state.showMore[k]; ({body:renderBody,lifts:renderProgress,history:renderHistory,manage:renderFriends})[k](); break; }
-    case "more-ex":{ const k=b.dataset.k; state.showAllEx=state.showAllEx||{}; state.showAllEx[k]=!state.showAllEx[k]; if(k.startsWith("day:")) renderDays(); else refreshSheets(); break; }
-    case "free-focus":{ const m=b.dataset.m; const f=state.freeFocus||[]; state.freeFocus=f.includes(m)?f.filter(x=>x!==m):[...f,m]; renderLog(); break; }
     case "change-day": stopEditing(); state.pickDay=true; renderLog(); break;
     case "cancel-pick": state.pickDay=false; renderLog(); break;
     case "start-day": startDay(dayById(id)); break;
@@ -3749,7 +3780,8 @@ document.addEventListener("click",e=>{
     case "add-day":{ closeSheet("#plansheet"); const nid=uid(); editDays(ds=>ds.push({id:nid,name:t("Day {n}",{n:ds.length+1}),focus:[],exercises:[]})); state.editDay=nid; renderDays(); setTimeout(()=>{ const el=document.getElementById("dn-"+nid); el&&(el.scrollIntoView({block:"center"}),el.select()); },0); break; }
     case "edit-day": state.editDay=state.editDay===id?null:id; state.confirmDayDel=null; renderDays(); break;
     case "toggle-m": editDays(ds=>{ const d=ds.find(x=>x.id===id), m=b.dataset.m; d.focus=d.focus.includes(m)?d.focus.filter(x=>x!==m):MUSCLES.filter(x=>x===m||d.focus.includes(x)); }); break;
-    case "add-dex": editDays(ds=>ds.find(x=>x.id===id).exercises.push(b.dataset.name)); break;
+    case "day-add-ex": openExPicker({mode:"day",dayId:id}); break;
+    case "swap-dex": openExPicker({mode:"swap",dayId:id,k:+b.dataset.k}); break;
     case "rm-dex": editDays(ds=>ds.find(x=>x.id===id).exercises.splice(+b.dataset.k,1)); break;
     case "mv-day": editDays(ds=>{ const k=ds.findIndex(x=>x.id===id), j=k+(+b.dataset.d); [ds[k],ds[j]]=[ds[j],ds[k]]; }); break;
     case "ask-ddel": state.confirmDayDel=id; renderDays(); break;

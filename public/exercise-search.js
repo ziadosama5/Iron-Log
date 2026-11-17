@@ -20,3 +20,12 @@ export function searchExercises(query, { names, label, equipmentLabels, muscleLa
   out.sort((a, b) => a.rank - b.rank || a.i - b.i);
   return [...new Set(out.map(x => x.name))].slice(0, CAP);
 }
+
+// Split search results for a context (the muscles of the day): the ones in focus first (curated before dataset exercises, search order otherwise),
+// everything else apart. Empty focus = everything is in focus. `curated` is a function or a Set of names.
+export function rankForContext(found, { muscleOf, focus, curated }) {
+  const isCur = typeof curated === "function" ? curated : n => !!curated && curated.has(n);
+  const want = new Set(focus || []), inFocus = [], other = [];
+  for (const n of found) (!want.size || want.has(muscleOf(n)) ? inFocus : other).push(n);
+  return { inFocus: [...inFocus.filter(isCur), ...inFocus.filter(n => !isCur(n))], other };
+}
