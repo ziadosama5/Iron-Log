@@ -65,18 +65,24 @@ export function stepFor(exName) {
   return BIG_STEP.test(name) && !SMALL_STEP.test(name) ? 5 : 2.5;
 }
 
-// Double progression on the previous session of an exercise (its sets), working sets only, judged at the heaviest weight:
+// Double progression on the previous session of an exercise (its sets), working sets only, judged at the WORKING weight:
+// the heaviest weight at which at least one working set reached target.min (a single heavy set that fell short does not
+// count; 60x6, 55x15 x3 is judged at 55). If no set reached the minimum at any weight, it is the heaviest weight.
 //   every target set at that weight reached the top of the range -> add weight and start at the bottom of the range;
-//   best rep count below the range                                -> same weight, build up to the bottom of the range;
-//   otherwise                                                      -> same weight, one more rep than the weakest set.
+//   best rep count below the range (nothing reached the minimum)  -> same weight, build up to the bottom of the range;
+//   otherwise                                                      -> same weight, one more rep than the weakest set there.
 // null when there is nothing to judge (no working sets, or a weighted lift with no weight).
 // Bodyweight (bw): the "weight" is the extra load, which may be 0 or negative (assisted: adding means less assistance), and the
 // results carry bw:true. Holds (hold, reps are seconds) never get more weight, only hold advice, and carry unit:"s".
 const round2 = x => Math.round(x * 100) / 100;
+function workingWeight(ws, target) {
+  const reached = ws.filter(s => s.r >= target.min);
+  return Math.max(...(reached.length ? reached : ws).map(s => s.w));
+}
 export function suggestNext({ last, target, step, bw = false, hold = false }) {
   const ws = workingSets(last);
   if (!ws.length || !validTarget(target)) return null;
-  const top = Math.max(...ws.map(s => s.w));
+  const top = workingWeight(ws, target);
   if (!bw && !(top > 0)) return null;
   const atTop = ws.filter(s => s.w === top), tag = bw ? { bw: true, ...(hold ? { unit: "s" } : {}) } : {};
   if (!hold && atTop.length >= target.sets && atTop.every(s => s.r >= target.max)) return { kind: "increase", w: round2(top + (step || 2.5)), r: target.min, ...tag };
@@ -101,7 +107,7 @@ export function whyFor({ last, target, sug, bw = false, hold = false, deload = f
   if (deload) return { code: "deload" };
   const ws = workingSets(last);
   if (!ws.length || !validTarget(target)) return null;
-  const top = Math.max(...ws.map(s => s.w)), atTop = ws.filter(s => s.w === top), weakest = Math.min(...atTop.map(s => s.r));
+  const top = workingWeight(ws, target), atTop = ws.filter(s => s.w === top), weakest = Math.min(...atTop.map(s => s.r));
   if (hold) return { code: "hold-sec", r: weakest };
   if (sug.kind === "increase") return bw ? { code: "bw-top" } : { code: "top", n: atTop.length, r: target.max };
   if (sug.low) return { code: "low", min: target.min };

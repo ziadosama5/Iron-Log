@@ -83,6 +83,26 @@ test("suggestNext: double progression on the heaviest working weight", () => {
   assert.deepEqual(go([S(82.25, 8), S(82.25, 8), S(82.25, 8)]), { kind: "increase", w: 84.75, r: 5 });
 });
 
+test("suggestNext: judged at the working weight, not a single heavier set", () => {
+  const target = { sets: 3, min: 8, max: 12 }, step = 2.5;
+  const both = (last, extra = {}) => ({ sug: suggestNext({ last, target, step, ...extra }), why: whyFor({ last, target, sug: suggestNext({ last, target, step, ...extra }), ...extra }) });
+  let r = both([S(60, 6), S(55, 12), S(55, 12), S(55, 12)]);
+  assert.deepEqual(r.sug, { kind: "increase", w: 57.5, r: 8 });
+  assert.deepEqual(r.why, { code: "top", n: 3, r: 12 });
+  r = both([S(60, 6), S(55, 15), S(55, 10), S(55, 9)]);
+  assert.deepEqual(r.sug, { kind: "hold", w: 55, r: 10 });
+  assert.deepEqual(r.why, { code: "more", r: 9 });
+  r = both([S(60, 6), S(55, 5), S(55, 4)]);
+  assert.deepEqual(r.sug, { kind: "hold", w: 60, r: 8, low: true });
+  assert.deepEqual(r.why, { code: "low", min: 8 });
+  r = both([S(-10, 6), S(0, 12), S(0, 12), S(0, 12)], { bw: true });
+  assert.deepEqual(r.sug, { kind: "increase", w: 2.5, r: 8, bw: true });
+  assert.deepEqual(r.why, { code: "bw-top" });
+  r = both([S(10, 20), S(0, 40), S(0, 35)], { bw: true, hold: true });
+  assert.equal(r.sug.w, 10, "hold: 10 kg set reached the minimum");
+  assert.deepEqual(r.why, { code: "hold-sec", r: 20 });
+});
+
 test("suggestNext: nothing to say without working sets or without a weight", () => {
   const target = { sets: 3, min: 5, max: 8 };
   for (const last of [null, undefined, [], [S(40, 10, "w")], [S(0, 15), S(0, 15), S(0, 15)]]) assert.equal(suggestNext({ last, target, step: 2.5 }), null, JSON.stringify(last));
