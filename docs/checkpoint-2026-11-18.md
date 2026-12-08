@@ -1,6 +1,6 @@
 # Checkpoint 2026-11-18 (read this first when resuming)
 
-Iron Log is still live at https://gym-logger-85d4c.web.app on service worker **`iron-log-v55`**. The workout fixes (sub-project 29) are built on a local branch with sw **v56** and are NOT deployed. Everything from the 2026-11-01 checkpoint is still open.
+Iron Log is live at https://gym-logger-85d4c.web.app on service worker **`iron-log-v56`**: the workout fixes (sub-project 29) were deployed on 2026-12-08 from branch `workout-fixes` (local, not merged or pushed yet). Everything from the 2026-11-01 checkpoint is still open.
 
 ## Git state
 - `main` = `origin/main` at 6bc9d9c.

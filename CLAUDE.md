@@ -187,7 +187,7 @@ Everything for one user lives in **`users/{uid}/items/{id}`**. One collection, p
 - **Search** in the Add exercise sheet (`#ex-search`, `exResultsHtml`): any words in any order, English or Arabic, gym and injury filters applied, 44 px result rows with the still picture; the sheet is not rebuilt while a field of it has focus. **Info sheet** works for every exercise (`infoOf`): GIF, muscles, equipment, then the lazily loaded How-to (English) for dataset exercises; curated ones keep their tips. The "Download exercise pictures" set stays the curated 163 (`gifUrls`); `allGifUrls` (all 1,314, about 130 MB) is for the standalone APK.
 - **Drafts for the owner to review:** Arabic names (machine-composed), injury tags (conservative rules), equipment/muscle mapping. Pinned counts live in tests/catalog.test.js.
 
-## Workout fixes (sub-project 29, branch workout-fixes, NOT deployed yet)
+## Workout fixes (sub-project 29, branch workout-fixes, live since 2026-12-08, sw v56)
 - The owner's phone feedback of 2026-11-18, built overnight on top of `standalone-prep` (decisions: docs/superpowers/plans/2026-11-18-workout-fixes.md, no spec): (1) the set-row logger described under Today, (2) the one exercise picker, (3) the advisor judges the working weight, (4) the Bodyweight switch only where `bwApplies`, (5) drag to reorder in Edit day. A review pass then fixed: preview rows follow the steppers, a hidden-by-filter exact name is still offered, a day with an empty focus behaves like a free workout, drags can never stay stuck, dead code and unused Arabic keys removed (`state.showAllEx`, the `.chipgrp` CSS, `typeaheadNames` is no longer imported by index.html but stays exported and tested).
 - sw `iron-log-v56`. Checkpoint: docs/checkpoint-2026-11-18.md.
 

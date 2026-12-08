@@ -37,7 +37,7 @@ Each improvement was designed first (spec), then broken into tasks (plan), built
 | 26 | Exercise library expansion (1,131 dataset exercises with exact GIFs, Arabic names, joint tags, search, lazy How-to) | [spec](superpowers/specs/2026-11-01-library-expansion-design.md) | [plan](superpowers/plans/2026-11-01-library-expansion.md) | deployed (merged into main) |
 
 | 28a | Standalone Android app (Capacitor, all pictures inside, native Google sign-in, update notice) | [spec](superpowers/specs/2026-11-01-standalone-apk-design.md) | [plan](superpowers/plans/2026-11-01-standalone-apk.md) | site deployed (sw v55); APK built, waiting for the owner's phone test and GitHub upload (branch `standalone-prep`) |
-| 29 | Workout fixes (set-row logger, one exercise picker, working-weight advice, Bodyweight switch only where it applies, drag to reorder) | none (the plan holds the decisions) | [plan](superpowers/plans/2026-11-18-workout-fixes.md) | built, not deployed (branch `workout-fixes`) |
+| 29 | Workout fixes (set-row logger, one exercise picker, working-weight advice, Bodyweight switch only where it applies, drag to reorder) | none (the plan holds the decisions) | [plan](superpowers/plans/2026-11-18-workout-fixes.md) | live, sw v56 (deployed 2026-12-08 from branch `workout-fixes`) |
 
 Latest state and what to do next: [checkpoint-2026-11-18.md](checkpoint-2026-11-18.md).
 
