@@ -4,6 +4,7 @@
 // Downloads (Firebase SDK, Google Fonts) are cached in tools/vendor-cache/ (git-ignored).
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { rewriteFirebaseImports, rewriteDemoBase, prepareHtml, demoFiles, fontUrlsOf, fontFileName, localFontCss } from "./app-build.mjs";
 
@@ -48,7 +49,7 @@ for (const n of sdkNames) {
 }
 
 // fonts: the Google Fonts sheet read as a recent Chrome (woff2), every file saved next to a local fonts.css
-const cssBuf = await download(fontHref, path.join(cache, "fonts.css"), { "user-agent": CHROME });
+const cssBuf = await download(fontHref, path.join(cache, "fonts-" + createHash("sha1").update(fontHref).digest("hex").slice(0, 10) + ".css"), { "user-agent": CHROME });
 const css = cssBuf.toString("utf8");
 mkdir(path.join(out, "fonts"));
 for (const u of fontUrlsOf(css)) fs.writeFileSync(path.join(out, "fonts", fontFileName(u)), await download(u, path.join(cache, "fonts", fontFileName(u))));

@@ -13,7 +13,7 @@ export function cleanLook(v) { return typeof v === "string" && LOOKS.includes(v)
 // A look to preselect for the sex a person entered; null = no suggestion.
 export function suggestLook(sex) { return sex === "male" ? "carbon" : sex === "female" ? "bloom" : null; }
 
-// V2 ("forge") is previewed at /v2 and is not in LOOKS: it is never offered, saved or restored as a look.
+// V2 ("forge") is the design everywhere except /classic. It is not in LOOKS: it is never offered, saved or restored as a look.
 const LOOK_ACCENTS = {
   forge: [
     { id: "iron", name: "Iron", hex: "#f2bd1d" }, { id: "carbon", name: "Carbon", hex: "#ff7a2f" },
@@ -36,6 +36,13 @@ export function accentPresetsFor(look) { return own(LOOK_ACCENTS, look) ? LOOK_A
 
 // The accent saved when a look is picked: plate blue for Classic (the CSS defaults), else the look's first preset.
 export function defaultAccentFor(look) { return own(LOOK_ACCENTS, look) ? LOOK_ACCENTS[look][0].hex : "plate"; }
+
+// V2 for someone who used the design before it: their own colour comes along, a look's own default becomes the colour of that name.
+export function accentForV2(look, accent) {
+  const was = savedLookOf(look) || "classic", preset = PRESETS.find(p => p.id === accent), hex = preset ? preset.hex : /^#[0-9a-f]{6}$/i.test(accent || "") ? accent.toLowerCase() : null;
+  if (hex && accent !== "plate" && hex !== defaultAccentFor(was)) return hex;
+  return (LOOK_ACCENTS.forge.find(p => p.id === was) || LOOK_ACCENTS.forge[0]).hex;
+}
 
 // Card surface and page background per look and mode, used to keep the accent readable (applyAccent).
 export const LOOK_ENV = {

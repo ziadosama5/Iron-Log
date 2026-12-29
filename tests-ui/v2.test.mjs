@@ -1,4 +1,4 @@
-// UI tests of V2 (the /v2 address): the real page with stubbed Firebase. Run: cd tests-ui && node --test v2.test.mjs
+// UI tests of V2 (the main address): the real page with stubbed Firebase. Run: cd tests-ui && node --test v2.test.mjs
 import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -13,7 +13,7 @@ before(async () => {
   browser = await chromium.launch({ channel: process.env.UI_BROWSER || "msedge", headless: false, args: ["--headless=new"] });
 });
 after(async () => { await browser?.close(); server?.kill(); });
-async function open(query = "", { w = 390, h = 844, at = "/v2", init, motion = "no-preference", block } = {}) {
+async function open(query = "", { w = 390, h = 844, at = "/", init, motion = "no-preference", block } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: motion });
   await ctx.addInitScript('localStorage.setItem("ironlog.journey","skip")'); if (init) await ctx.addInitScript(init);
   if (block) await ctx.route(block, r => r.abort());
@@ -28,13 +28,13 @@ const rows = p => p.locator("#open-card .srow:not(.open):not(.plan)").count();
 const wk = p => p.evaluate(() => document.body.classList.contains("wk-open"));
 
 describe("V2", { concurrency: 4 }, () => {
-  test("the main address is untouched by a visit to /v2", async () => {
+  test("the older design at /classic keeps its own look and colour", async () => {
     const { page, ctx, errors } = await open("", { init: 'if(!localStorage.getItem("ironlog.look")){localStorage.setItem("ironlog.look","carbon");localStorage.setItem("ironlog.accent","#4da3ff")}' });
     assert.equal(await page.evaluate(() => document.documentElement.dataset.look), "forge");
     await page.click('[data-tab="me"]'); await page.locator("#accent-swatches .swatch").nth(2).click();
     assert.equal(await page.locator("#look-tiles").isVisible(), false);
     assert.deepEqual(await page.evaluate(() => ["ironlog.look", "ironlog.accent", "ironlog.accent.v2"].map(k => localStorage.getItem(k))), ["carbon", "#4da3ff", "#e0457b"]);
-    await page.goto(`http://localhost:${PORT}/?friends=1&mine=1`); await page.waitForTimeout(1100);
+    await page.goto(`http://localhost:${PORT}/classic?friends=1&mine=1`); await page.waitForTimeout(1100);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.look), "carbon"); assert.equal(await page.locator(".fmain").count(), 0);
     assert.deepEqual(errors, []); await ctx.close();
   });
@@ -84,8 +84,12 @@ describe("V2", { concurrency: 4 }, () => {
     }
     assert.deepEqual(bad, []); await ctx.close();
   });
-  test("/v2/ with a trailing slash opens V2 too", async () => {
-    const { page, ctx, errors } = await open("", { at: "/v2/" });
+  test("the launch screen leaves by itself and never blocks a tap; the old colour comes along", async () => {
+    const { page, ctx } = await open("", { init: 'localStorage.setItem("ironlog.accent","green")' }); await page.waitForTimeout(400);
+    assert.equal(await page.locator("#boot").count(), 0); assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--fill").trim()), "#2f9e44"); await ctx.close();
+  });
+  for (const at of ["/v2", "/v2/"]) test(at + " still opens V2", async () => {
+    const { page, ctx, errors } = await open("", { at });
     assert.equal(new URL(page.url()).pathname, "/v2"); assert.ok(await page.locator(".fgo").isVisible()); assert.deepEqual(errors, []); await ctx.close();
   });
   test("two quick taps save two sets while the bar is still moving", async () => {

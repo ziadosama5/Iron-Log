@@ -1,4 +1,4 @@
-// V2 ("Living Barbell", only at /v2): the named parts are all drawn, the preview stays apart from the live design, every string has Arabic.
+// V2 ("Living Barbell", everywhere except /classic): the named parts are all drawn, the older design stays reachable, every string has Arabic.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { loadText } from "../public/looks/forge.js";
 import { pictureSvg } from "../public/looks/forge-art.js";
 import { loadOf } from "../public/plates.js";
 import { COMPARE } from "../public/recap.js";
-import { LOOKS, cleanLook, savedLookOf, accentPresetsFor, envFor } from "../public/looks.js";
+import { LOOKS, cleanLook, savedLookOf, accentPresetsFor, accentForV2, envFor } from "../public/looks.js";
 import { deriveAccent, contrast } from "../public/theme-tools.js";
 import { AR } from "../public/lang-ar.js";
 import { t, tn, nameOf } from "../public/i18n.js";
@@ -18,10 +18,16 @@ const once = (html, names) => { for (const n of names) assert.equal(html.split(`
 const F = await loadLayout("forge"), ctx = o => buildCtx({ t, tn, nameOf, ...o });
 const HOSTILE = '<img src=x onerror=1>"';
 
-test("the preview is never offered, saved or restored as a look", () => {
+test("V2 is never offered, saved or restored as a look", () => {
   assert.ok(!LOOKS.includes("forge")); assert.equal(cleanLook("forge"), "classic"); assert.equal(savedLookOf("forge"), null);
-  assert.match(index, /const V2=location\.pathname==="\/v2"/);
-  assert.match(index, /k==="forge"&&location\.pathname==="\/v2"/);
+  assert.match(index, /const V2=location\.pathname!=="\/classic"/);
+  assert.match(index, /old=location\.pathname==="\/classic",k=old\?null:"forge"/);
+});
+test("the colour of the older design comes along", () => {
+  const same = [["classic", "green", "#2f9e44"], ["carbon", "#123456", "#123456"], [null, "gold", "#f0a500"]], own = [["classic", "plate"], [null, null], ["bogus", "x"]];
+  for (const [l, a, hex] of same) assert.equal(accentForV2(l, a), hex);
+  for (const [l, a] of own) assert.equal(accentForV2(l, a), "#f2bd1d");
+  assert.equal(accentForV2("carbon", "#ff7a2f"), "#ff7a2f"); assert.equal(accentForV2("bloom", "#c2255c"), "#e0457b"); assert.equal(accentForV2("bloom", null), "#e0457b");
 });
 test("every builder is a known screen", () => { for (const k of Object.keys(F)) assert.ok(SCREENS.includes(k), k); assert.ok(F["workout.screen"] && F["workout.done"]); });
 test("the exercise card draws each part once", () => {

@@ -27,7 +27,7 @@ for (const look of ["carbon", "bloom"]) for (const theme of ["dark", "light"]) f
     const own = /sheet|addexercise/.test(name), c2 = own ? await b.newContext({ viewport: { width: +(process.env.W || 360), height: 780 }, serviceWorkers: "block" }) : ctx;
     if (own) await c2.addInitScript('try{localStorage.setItem("ironlog.journey","skip")}catch(e){}');
     const p = await c2.newPage();
-    await p.goto(`http://localhost:${PORT}/?friends=1&ch=1&mine=1&look=${look}&theme=${theme}&lang=${lang}${extra}`);
+    await p.goto(`http://localhost:${PORT}/classic?friends=1&ch=1&mine=1&look=${look}&theme=${theme}&lang=${lang}${extra}`);
     await p.waitForSelector(".tabbar:not([hidden])"); await p.waitForTimeout(700);
     for (const sel of clicks) { try { await p.locator(sel).first().click({ timeout: 2000 }); } catch (e) { out.push(`${look}/${theme}/${lang}/${name}: click failed ${sel}`); break; } await p.waitForTimeout(350); }
     const r = await p.evaluate(() => {

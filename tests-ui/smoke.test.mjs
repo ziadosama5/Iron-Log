@@ -13,6 +13,8 @@ const [SHARD, SHARDS] = (process.env.SHARD || "0/1").split("/").map(Number);
 let testNo = 0;
 const test = (name, fn) => { if (testNo++ % SHARDS === SHARD) nodeTest(name, fn); };
 const PORT = 5083 + SHARD, BASE = `http://localhost:${PORT}/`;
+// This suite was written for the design before V2, kept at /classic. UI_PATH="" runs it on V2: about 170 pass, the rest are screens V2 changed on purpose.
+const PAGE = BASE + (process.env.UI_PATH ?? "classic");
 let server, browser;
 
 before(async () => {
@@ -32,7 +34,7 @@ async function open(query = "", viewport = { width: 420, height: 860 }, initScri
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e)));
-  await page.goto(BASE + "?friends=1&ch=1&mine=1&" + query);
+  await page.goto(PAGE + "?friends=1&ch=1&mine=1&" + query);
   await page.waitForSelector(".tabbar:not([hidden])");
   await page.waitForTimeout(900);
   return { page, ctx, errors };
@@ -217,7 +219,7 @@ test("Friends: who's ahead strip, avatars, requests banner and a collapsed Manag
 test("Friends with no friends shows an Invite a friend card that opens Find", async () => {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 860 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
-  await page.goto(BASE + "?mine=1");
+  await page.goto(PAGE + "?mine=1");
   await page.waitForSelector(".tabbar:not([hidden])");
   await page.waitForTimeout(900);
   await tab(page, "friends");
@@ -267,7 +269,7 @@ test("Overview with no data shows a hint in every card and no errors", async () 
   await ctx.addInitScript(() => { localStorage.setItem("ironlog.journey", "skip"); localStorage.setItem("ironlog.look", "classic"); });
   const page = await ctx.newPage(); const errors = [];
   page.on("pageerror", e => errors.push(String(e)));
-  await page.goto(BASE + "?fresh=2");
+  await page.goto(PAGE + "?fresh=2");
   await page.waitForSelector(".tabbar:not([hidden])");
   await page.waitForTimeout(900);
   await tab(page, "progress");

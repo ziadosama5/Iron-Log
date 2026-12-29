@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#1f5fd1">
+<meta name="theme-color" content="#f2bd1d">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,11 +12,11 @@
 <title>Iron Log</title>
 <link rel="icon" type="image/svg+xml" href="/logo-mark.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<script>/* the files are linked relative to the root, so /v2/ would not find them */if(location.pathname==="/v2/")location.replace("/v2"+location.search+location.hash);</script>
-<script>/* apply the saved look (carbon / bloom; anything else = classic) before the page draws */try{var k=location.pathname==="/v2"?"forge":localStorage.getItem("ironlog.look");if(k==="carbon"||k==="bloom"||(k==="forge"&&location.pathname==="/v2")){document.documentElement.dataset.look=k;document.write('<link rel="stylesheet" id="look-css" href="/looks-'+k+'.css">');}}catch(e){}</script>
+<script>/* the files are linked relative to the root, so /v2/ and /classic/ would not find them */if(/^\/(v2|classic)\/$/.test(location.pathname))location.replace(location.pathname.slice(0,-1)+location.search+location.hash);</script>
+<script>/* the design before the page draws: V2 everywhere; /classic keeps the design before it, with its saved look (carbon / bloom; anything else = classic) */try{var old=location.pathname==="/classic",k=old?null:"forge";if(old)try{k=localStorage.getItem("ironlog.look");}catch(e){}if(k==="carbon"||k==="bloom"||!old){document.documentElement.dataset.look=k;document.write('<link rel="stylesheet" id="look-css" href="/looks-'+k+'.css">');}}catch(e){}</script>
 <script>/* apply the saved theme before the page draws */try{var t=localStorage.getItem("ironlog.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>/* language + direction before the page draws */try{var l=localStorage.getItem("ironlog.lang");if(l!=="ar"&&l!=="en")l=/^ar/i.test(navigator.language||"")?"ar":"en";document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";}catch(e){}</script>
-<script>/* accent colour before the page draws (computed values are cached by the app) */try{var c=JSON.parse(localStorage.getItem(location.pathname==="/v2"?"ironlog.accent.v2.css":"ironlog.accent.css")||"null");if(c){var th=localStorage.getItem("ironlog.theme"),dk=th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),v=c[dk?"dark":"light"],ok=v&&v.length===3&&v.every(function(x){return /^#[0-9a-f]{6}$/i.test(x);});if(ok){var st=document.documentElement.style;st.setProperty("--accent",v[0]);st.setProperty("--accent-ink",v[1]);st.setProperty("--accent-soft",v[2]);}}}catch(e){}</script>
+<script>/* accent colour before the page draws (computed values are cached by the app) */try{var c=JSON.parse(localStorage.getItem(location.pathname==="/classic"?"ironlog.accent.css":"ironlog.accent.v2.css")||"null");if(c){var th=localStorage.getItem("ironlog.theme"),dk=th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),v=c[dk?"dark":"light"],ok=v&&v.length===3&&v.every(function(x){return /^#[0-9a-f]{6}$/i.test(x);});if(ok){var st=document.documentElement.style;st.setProperty("--accent",v[0]);st.setProperty("--accent-ink",v[1]);st.setProperty("--accent-soft",v[2]);}}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&family=Manrope:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="/looks.css">
@@ -404,6 +404,7 @@ button.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--acc
 .wd.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .dayhead{appearance:none;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:start;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}
 .brand svg{width:30px;height:30px;flex:none;border-radius:8px}
+.mark{color:var(--fill-ink,#141517)} .mk-bg{fill:var(--fill,#f2bd1d)} .mark-big{width:84px;height:84px} #boot{display:none}
 /* rest timer bar, pinned to the bottom on every tab */
 .restbar{position:fixed;left:0;right:0;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px));z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgb(0 0 0 / .08);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
 .restbar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px}
@@ -545,10 +546,11 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
+<div id="boot" aria-hidden="true"><svg class="bend" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g fill="currentColor" transform="translate(213.7 392.9) scale(0.7812)"><g class="mk-a" transform="rotate(-135)"><path d="M0 -23H78V23H0A23 23 0 0 1 0 -23Z"/><rect x="89" y="-89" width="46" height="178" rx="14"/><rect x="145" y="-59" width="34" height="118" rx="12"/><path d="M190 -23H198A23 23 0 0 1 198 23H190Z"/></g><g class="mk-b" transform="rotate(-50)"><path d="M0 -23H272V23H0A23 23 0 0 1 0 -23Z"/><rect x="283" y="-113" width="46" height="226" rx="14"/><rect x="339" y="-70" width="34" height="140" rx="12"/><path d="M384 -23H392A23 23 0 0 1 392 23H384Z"/></g></g></svg></div>
 <header>
   <div class="wrap">
     <div class="bar">
-      <div class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" ><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1a3a"/><stop offset="1" stop-color="#2a4ba8"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lg)"/><g transform="translate(256 256) scale(0.92) translate(-270 -242)"><circle cx="334" cy="180" r="116" fill="#fff" fill-opacity="0.22"/><circle cx="302" cy="212" r="130" fill="#fff" fill-opacity="0.45"/><circle cx="254" cy="260" r="144" fill="#fff"/><circle cx="254" cy="260" r="104" fill="none" stroke="#2a4ba8" stroke-opacity="0.35" stroke-width="10"/><circle cx="254" cy="260" r="52" fill="#8fb4ff"/><circle cx="254" cy="260" r="22" fill="#0f1a3a"/></g></svg><span id="screen-title">Iron Log</span></div>
+      <div class="brand"><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect class="mk-bg" width="512" height="512" rx="112"/><g fill="currentColor" transform="translate(209.0 407.9) scale(0.8671)"><g class="mk-a" transform="rotate(-135)"><path d="M0 -23H78V23H0A23 23 0 0 1 0 -23Z"/><rect x="89" y="-89" width="46" height="178" rx="14"/><rect x="145" y="-59" width="34" height="118" rx="12"/><path d="M190 -23H198A23 23 0 0 1 198 23H190Z"/></g><g class="mk-b" transform="rotate(-50)"><path d="M0 -23H272V23H0A23 23 0 0 1 0 -23Z"/><rect x="283" y="-113" width="46" height="226" rx="14"/><rect x="339" y="-70" width="34" height="140" rx="12"/><path d="M384 -23H392A23 23 0 0 1 392 23H384Z"/></g></g></svg><span id="screen-title">Iron Log</span></div>
       <span class="sync" id="sync">Loading…</span>
     </div>
   </div>
@@ -641,7 +643,7 @@ import { firebaseConfig } from "./firebase-config.js";
 import { prefillFor, restFor, startRest, adjustRest, remaining, restPhase, fmtClock, shouldWake, createWakeLock, editIndexFor, rolloverDate, trainedOn, nextUnfinished, elapsedMin } from "./workout-tools.js";
 import { cleanBackupItems } from "./backup.js";
 import { recapOf, muscleLevel } from "./recap.js";
-const V2=location.pathname==="/v2";   // the V2 design is previewed at this address only; every other address is unchanged
+const V2=location.pathname!=="/classic";   // the design; /classic keeps the one before it (Classic, Carbon, Bloom) as a way back
 import { cleanDeload, deloadDate, deloadFlag, canSuggest, stalledLifts, activeDeload, suggestDeload, deloadAdvice, DISMISS_DAYS, DELOAD_DAYS } from "./deload.js";
 import { AREAS, AREA_EN, cleanAvoid, avoidFilter, avoidedBecause, hiddenAvoidCount, hasAvoid } from "./injuries.js";
 import { cleanBodyweight, bwFor, bwDefault, bwApplies, isHold, formatLoad, loadKg, bwScore, bestBwSet, legacyBodyweight } from "./bodyweight.js";
@@ -660,7 +662,7 @@ import { LIB, CURATED_LIB, isCurated, MUSCLES, ALL_EX, TEMPLATES, EQUIPMENT, equ
 import { infoFor } from "./exercise-info.js";
 import { gifUrl, stillUrl, gifUrls, stillUrls } from "./exercise-gifs.js";
 import { searchExercises, rankForContext } from "./exercise-search.js";
-import { LOOKS, cleanLook, savedLookOf, suggestLook, shouldPickLook, accentPresetsFor, defaultAccentFor, envFor } from "./looks.js";
+import { LOOKS, cleanLook, savedLookOf, suggestLook, shouldPickLook, accentPresetsFor, defaultAccentFor, accentForV2, envFor } from "./looks.js";
 import { loadLayout, buildCtx } from "./looks/layout.js";
 import { registerLang, setLang, isRtl, detectLang, withLang, t, tn, nameOf, reverseName, locale, trDom } from "./i18n.js";
 import { AR } from "./lang-ar.js";
@@ -3298,7 +3300,7 @@ function applyTheme(setting){
 function currentLook(){ if(V2) return "forge"; try{ return cleanLook(localStorage.getItem("ironlog.look")); }catch(e){ return "classic"; } }
 const accentEnv=()=>envFor(currentLook());
 const ACCENT_KEY=V2?"ironlog.accent.v2":"ironlog.accent", ACCENT_NONE=V2?defaultAccentFor("forge"):"plate";
-function currentAccent(){ try{ const a=localStorage.getItem(ACCENT_KEY); return a&&((!V2&&PRESETS.some(p=>p.id===a))||parseHex(a))?a:ACCENT_NONE; }catch(e){ return ACCENT_NONE; } }
+function currentAccent(){ try{ const a=localStorage.getItem(ACCENT_KEY); return a&&((!V2&&PRESETS.some(p=>p.id===a))||parseHex(a))?a:V2?accentForV2(localStorage.getItem("ironlog.look"),localStorage.getItem("ironlog.accent")):ACCENT_NONE; }catch(e){ return ACCENT_NONE; } }
 function isDarkNow(){ const th=document.documentElement.dataset.theme; return th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches); }
 function applyAccent(setting,save){
   const s=PRESETS.some(p=>p.id===setting)?setting:(parseHex(setting)||"plate"), st=document.documentElement.style;
@@ -3320,7 +3322,7 @@ function drawSwatches(){
 // Per device (localStorage ironlog.look), applied before first paint by a <head> script; nothing is stored in Firestore.
 // Picking a look also sets that look's default accent, so the colours always belong together.
 function applyLook(look,opts){
-  if(V2) return;   // the preview address has one design
+  if(V2) return;   // one design
   look=cleanLook(look);
   const prev=currentLook();
   // The accent follows the look: Classic keeps the person's own accent (remembered while another look is on); the look already in use changes nothing.
@@ -3532,7 +3534,7 @@ function renderSignin(){
   const note=state.deletedNote?`<p class="prev" role="status" style="margin:0">${esc(t("Your account and data were deleted."))}</p>`:"";
   if(state.setup){ el.innerHTML=`<div class="card signin"><h2>Almost there</h2><p class="prev" style="margin:0">Paste your Firebase project's config into <b class="num">firebase-config.js</b>, then deploy again. The README walks through it step by step.</p></div>`; return; }
   el.innerHTML=`<div class="card signin" style="gap:16px">
-    <svg aria-hidden="true" width="72" height="72" style="border-radius:18px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" ><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1a3a"/><stop offset="1" stop-color="#2a4ba8"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lg2)"/><g transform="translate(256 256) scale(0.92) translate(-270 -242)"><circle cx="334" cy="180" r="116" fill="#fff" fill-opacity="0.22"/><circle cx="302" cy="212" r="130" fill="#fff" fill-opacity="0.45"/><circle cx="254" cy="260" r="144" fill="#fff"/><circle cx="254" cy="260" r="104" fill="none" stroke="#2a4ba8" stroke-opacity="0.35" stroke-width="10"/><circle cx="254" cy="260" r="52" fill="#8fb4ff"/><circle cx="254" cy="260" r="22" fill="#0f1a3a"/></g></svg>
+    <svg class="mark mark-big bend" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect class="mk-bg" width="512" height="512" rx="112"/><g fill="currentColor" transform="translate(209.0 407.9) scale(0.8671)"><g class="mk-a" transform="rotate(-135)"><path d="M0 -23H78V23H0A23 23 0 0 1 0 -23Z"/><rect x="89" y="-89" width="46" height="178" rx="14"/><rect x="145" y="-59" width="34" height="118" rx="12"/><path d="M190 -23H198A23 23 0 0 1 198 23H190Z"/></g><g class="mk-b" transform="rotate(-50)"><path d="M0 -23H272V23H0A23 23 0 0 1 0 -23Z"/><rect x="283" y="-113" width="46" height="226" rx="14"/><rect x="339" y="-70" width="34" height="140" rx="12"/><path d="M384 -23H392A23 23 0 0 1 392 23H384Z"/></g></g></svg>
     <h2 style="font-size:30px">Iron Log</h2>
     <p class="prev" style="margin:0;font-size:15px">Log your sets, plan your training days, track body weight, measurements and InBody scans, and get coaching tips from your own data.</p>
     <button class="btn primary gbtn" data-act="signin"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Sign in with Google</button>
@@ -3545,7 +3547,7 @@ function render(){
   // Until Firebase says who is signed in, show nothing (otherwise the sign-in card flashes for a second on every open).
   if(!authed&&!state.setup&&!authKnown){ $("#nav").hidden=true; VIEWS.forEach(v=>$("#view-"+v).hidden=true); $("#view-signin").hidden=true; return; }
   $("#nav").hidden=!authed||state.view==="journey"||state.view==="delete"; $("#view-signin").hidden=authed;
-  if(!authed){ if(V2){ document.body.classList.remove("wk-open"); state.wkOpen=false; wkPushed=false; } VIEWS.forEach(v=>$("#view-"+v).hidden=true); renderSignin(); syncWake(); return; }
+  if(!authed){ if(V2){ document.body.classList.remove("wk-open"); state.wkOpen=false; wkPushed=false; } VIEWS.forEach(v=>$("#view-"+v).hidden=true); renderSignin(); syncWake(); bootDone(); return; }
   if(!layoutReady) return;   // V2: its screens are still loading; activateLayout redraws
   const curTab=tabOf(state.view);
   document.querySelectorAll(".tabbar button").forEach(b=>{ if(b.dataset.tab===curTab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
@@ -3556,8 +3558,11 @@ function render(){
   if(state.view==="profile") syncMe();
   if(V2&&state.view!=="log") syncShell(false);
   $("#nav").style.setProperty("--tab",Math.max(0,TABS.findIndex(x=>x.id===curTab)));
-  syncWake();
+  syncWake(); bootDone();
 }
+// The launch screen (a barbell that bends into the tick) goes as soon as there is something to show, but not in the middle of the bend.
+let booted=false;
+function bootDone(){ if(booted) return; booted=true; const b=$("#boot"); if(!b) return; setTimeout(()=>{ b.classList.add("out"); setTimeout(()=>b.remove(),260); },V2?Math.max(0,700-performance.now()):0); }
 let tabEntry=false;   // one history entry is pushed when leaving Today, so Back returns to Today
 function go(view){ const tb0=tabOf(view); if(tb0&&tb0!=="today"&&!tabEntry){ try{ history.pushState({tab:1},""); tabEntry=true; }catch(e){} } else if(tb0==="today"&&tabEntry){ tabEntry=false; try{ history.back(); }catch(e){} }
   state.view=view; if(view!=="goals") state.goalsAll=false; if(view!=="days") state.wdPick=null; const tb=tabOf(view); if(tb) state.tabView[tb]=view; if(view!=="journey"&&view!=="delete") try{localStorage.setItem("ironlog.view",view);}catch(e){} render(); window.scrollTo(0,0); }

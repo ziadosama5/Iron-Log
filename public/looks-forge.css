@@ -1,4 +1,4 @@
-/* V2 "Living Barbell" (only at /v2, <html data-look="forge">). A rubber gym floor, solid steel surfaces, and competition plate colours that
+/* V2 "Living Barbell" (everywhere except /classic, <html data-look="forge">). A rubber gym floor, solid steel surfaces, and competition plate colours that
    always mean a weight. Linked before the inline <style>, so every rule starts from html:root[data-look="forge"]. */
 html:root[data-look="forge"]{
   --bg:#e6e8ea; --surface:#ffffff; --sunk:#eceef0; --line:#d5d9dd; --fg:#15171a; --muted:#565d65;
@@ -19,6 +19,14 @@ html:root[data-look="forge"][data-theme="dark"]{
   --pop:0 10px 26px rgb(0 0 0 / .5); --soft:none; --good:#4cc78a; --fleck:rgb(255 255 255 / .11); color-scheme:dark}
 
 html:root[data-look="forge"]{
+  /* launch: the same yellow as the phone's own splash, a straight barbell that bends into the tick */
+  & #boot{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#f2bd1d;color:#141517;pointer-events:none;animation:bootgone .3s 8s forwards}
+  & #boot.out{opacity:0;transition:opacity .24s}
+  & #boot svg{width:min(56vw,240px)}
+  @media (prefers-reduced-motion:no-preference){
+    & .bend .mk-a{animation:benda .62s cubic-bezier(.3,1.5,.5,1) .04s backwards}
+    & .bend .mk-b{animation:bendb .62s cubic-bezier(.3,1.5,.5,1) .04s backwards}}
+  & #view-profile div:has(>.seg>[data-act="demo-size-set"]){display:none}   /* the card always shows the small picture here; a tap opens it full size */
   /* the floor */
   & body{background:var(--bg);background-attachment:scroll;
     background-image:radial-gradient(circle at 12px 18px,var(--fleck) 1.3px,transparent 1.8px),radial-gradient(circle at 61px 47px,var(--fleck) 1px,transparent 1.5px),radial-gradient(circle at 37px 83px,var(--fleck) 1.6px,transparent 2.1px),radial-gradient(circle at 88px 9px,var(--fleck) .9px,transparent 1.4px),radial-gradient(circle at 70px 120px,var(--fleck2) 1.3px,transparent 1.8px);
@@ -204,3 +212,6 @@ html:root[data-look="forge"]{
 @keyframes fload{from{transform:translateX(calc(var(--s)*90px));opacity:0}}
 @keyframes ffade{from{opacity:0}}
 @keyframes fpulse{to{filter:brightness(1.18)}}
+@keyframes benda{from{transform:rotate(-180deg)}to{transform:rotate(-135deg)}}
+@keyframes bendb{from{transform:rotate(0deg)}to{transform:rotate(-50deg)}}
+@keyframes bootgone{to{opacity:0;visibility:hidden}}

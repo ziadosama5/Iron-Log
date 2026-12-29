@@ -2,7 +2,7 @@
   "appId": "app.ironlog",
   "appName": "Iron Log",
   "webDir": "www",
-  "backgroundColor": "#F3F5F9",
+  "backgroundColor": "#F2BD1D",
   "android": {
     "allowMixedContent": false
   },
