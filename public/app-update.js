@@ -1,6 +1,6 @@
 // Version check for the standalone Android app. The website never calls any of this.
 // APP_VERSION is bumped by hand for every APK; public/version.json says which version is the newest.
-export const APP_VERSION = 4;
+export const APP_VERSION = 5;
 
 const DAY = 24 * 3600e3;
 
