@@ -1,5 +1,6 @@
 // Checks and cleans items from a backup file before they are restored. A backup file can come
 // from anywhere, so nothing in it is trusted: bad items are skipped, bad fields dropped, text cut.
+import { cleanRack } from "./plates.js";
 import { CARDIO_TYPES, INTENSITIES, ACTIVITY_IDS, ADJUST_MIN, ADJUST_MAX } from "./energy.js";
 import { cleanTargets } from "./progression.js";
 import { cleanBodyweight } from "./bodyweight.js";
@@ -149,6 +150,7 @@ function cleanSettings(d, equipment) {
   if (Object.keys(deload).length) out.deload = deload;
   const avoid = cleanAvoid(d.avoid);
   if (Object.keys(avoid).length) out.avoid = avoid;
+  if (isObj(d.rack)) out.rack = cleanRack(d.rack);
   return withUpdated(out, d);
 }
 

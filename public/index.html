@@ -207,6 +207,14 @@ dialog.celebrate canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 .more-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:600 16px/1 var(--f-body);cursor:pointer;text-align:left}
 .more-row svg{width:20px;height:20px;color:var(--muted)}
+.fdisc{width:44px;height:44px;flex:none;display:block;direction:ltr}
+button.card.spbanner{display:flex;width:100%;flex-direction:row;align-items:center;gap:12px;text-align:start;font:inherit;color:inherit;cursor:pointer} .spbanner .chev{width:20px;height:20px;flex:none} [dir="rtl"] .spbanner .chev{transform:scaleX(-1)}
+.sprow{flex-wrap:nowrap;min-height:48px} .spdiscs{display:flex;gap:6px;flex-wrap:wrap} .spbad{color:var(--danger)} .sphero{display:flex;flex-direction:column;gap:4px} .sphero h2{overflow-wrap:anywhere}
+.sphero blockquote{margin:8px 0 0;padding:14px 16px;background:var(--surface);border-radius:4px 18px 18px 18px;font-size:16px;overflow-wrap:anywhere} [dir="rtl"] .sphero blockquote{border-radius:18px 4px 18px 18px}
+#sp-note{width:100%;font:inherit;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.rackplates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px} .rackplates button{appearance:none;border:0;background:none;padding:2px 0;min-height:48px;display:grid;place-items:center;cursor:pointer}
+.rackplates .fdisc{width:min(44px,100%);height:auto} .rackplates button[aria-pressed="false"] .fdisc{opacity:.28;filter:grayscale(1)}
+.rackshow{text-align:center} .rackshow svg{display:block;width:100%;height:120px;direction:ltr}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none} a.more-row{text-decoration:none} .more-row[hidden]{display:none}
 .chrow{display:grid;grid-template-columns:32px 32px 1fr auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .chrow .rank{font-weight:700;color:var(--muted);text-align:center}
@@ -569,6 +577,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
     <section id="view-progress" class="view" hidden></section>
     <section id="view-history" class="view" hidden></section>
     <section id="view-profile" class="view" hidden>
+      <div id="me-card"></div>
       <div id="me-static" class="dyn">
         <div class="card"><h3>Appearance</h3>
           <div class="stack" style="gap:6px"><span class="label">Language</span>
@@ -643,7 +652,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 import { firebaseConfig } from "./firebase-config.js";
 import { prefillFor, restFor, startRest, adjustRest, remaining, restPhase, fmtClock, shouldWake, createWakeLock, editIndexFor, rolloverDate, trainedOn, nextUnfinished, elapsedMin } from "./workout-tools.js";
 import { cleanBackupItems } from "./backup.js";
-import { recapOf, muscleLevel } from "./recap.js";
+import { recapOf, muscleLevel, headline } from "./recap.js";
+import { PLATES, BARS_KG, cleanRack, useRack, loadOf, barFor, stageKind } from "./plates.js";
+import { disc, stageSvg } from "./looks/forge-art.js";
+import { planSend, planUsed, planDrop, planDocId, groupPlans, importDays, misfits, planFor, nextSwap, cleanSharedDays } from "./shared-plans.js";
 const V2=location.pathname!=="/classic";   // the design; /classic keeps the one before it (Classic, Carbon, Bloom) as a way back
 import { cleanDeload, deloadDate, deloadFlag, canSuggest, stalledLifts, activeDeload, suggestDeload, deloadAdvice, DISMISS_DAYS, DELOAD_DAYS } from "./deload.js";
 import { AREAS, AREA_EN, cleanAvoid, avoidFilter, avoidedBecause, hiddenAvoidCount, hasAvoid } from "./injuries.js";
@@ -696,8 +708,9 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const same = (a,b) => a.toLowerCase()===b.toLowerCase();
 
 const freshChallenges=()=>({loaded:false,docs:[],progress:{},open:null,last:{},lastAt:{},form:null,confirm:null});
+const freshPlans=()=>({to:[],from:[],view:null,busy:false});
 const freshFriends=()=>({report:null,loaded:false,docs:[],blocks:[],data:{},open:null,confirm:null,renamed:false,q:"",found:null});
-let state = { challenges:freshChallenges(), del:null, deletedNote:false, journey:null, journeyShown:false, gymStatus:null, gymConfirmClear:false, gymEdit:null, showAllGym:false, friends:freshFriends(), share:{loaded:false,profile:null,busy:false,last:null,lastAt:0}, showMore:{}, myFoods:[], workouts:[], days:[], body:[], profile:{}, view:"log", tabView:{}, date:today(), bdate:today(), metric:"weight", progressEx:null, confirmDel:null, editDay:null, confirmReset:false, confirmDayDel:null, pickDay:false, editProfile:false, authed:false, setup:false, settings:{rest:{}}, food:{}, cardioDraft:{type:"treadmill",min:"20",intensity:"moderate",kcal:""}, cdate:today(), mealDraft:freshMealDraft(), rest:null, editSet:null };
+let state = { plans:freshPlans(), challenges:freshChallenges(), del:null, deletedNote:false, journey:null, journeyShown:false, gymStatus:null, gymConfirmClear:false, gymEdit:null, showAllGym:false, friends:freshFriends(), share:{loaded:false,profile:null,busy:false,last:null,lastAt:0}, showMore:{}, myFoods:[], workouts:[], days:[], body:[], profile:{}, view:"log", tabView:{}, date:today(), bdate:today(), metric:"weight", progressEx:null, confirmDel:null, editDay:null, confirmReset:false, confirmDayDel:null, pickDay:false, editProfile:false, authed:false, setup:false, settings:{rest:{}}, food:{}, cardioDraft:{type:"treadmill",min:"20",intensity:"moderate",kcal:""}, cdate:today(), mealDraft:freshMealDraft(), rest:null, editSet:null };
 const ui = {};
 const KIND_LABEL={normal:"Normal",warmup:"Warm-up",drop:"Drop set"};   // set types: see progression.js
 
@@ -717,23 +730,23 @@ const store = {
     getRedirectResult(auth).catch(e=>toast(signInError(e)));
     onAuthStateChanged(auth, user=>{
       if (this.unsub){ this.unsub(); this.unsub=null; }
-      this.stopFriends(); state.showMore={}; state.friends=freshFriends(); this.stopChallenges(); state.challenges=freshChallenges(); renderFriendsBadge();
+      this.stopPlans(); state.plans=freshPlans(); this.stopFriends(); state.showMore={}; state.friends=freshFriends(); this.stopChallenges(); state.challenges=freshChallenges(); renderFriendsBadge();
       this.user=user; state.authed=!!user; authKnown=true;
       showAccount(user);
-      if (!user){ state.workouts=[]; state.days=[]; state.body=[]; state.profile={}; state.settings={rest:{}}; state.food={}; state.myFoods=[]; state.serverSynced=false; state.journey=null; state.lookPickShown=false; state.journeyShown=false; clearTimeout(gymSaveTimer); state.gymEdit=null; state.share={loaded:false,profile:null,busy:false,last:null,lastAt:0}; stopScan(); state.mealDraft=freshMealDraft(); celeQueue.length=0; clearTimeout(tgtTimer); tgtTimer=null; for(const k of Object.keys(pendingTargets)) delete pendingTargets[k]; state.targetEdit=null; setSync(""); onData(); return; }
+      if (!user){ useRack(); state.workouts=[]; state.days=[]; state.body=[]; state.profile={}; state.settings={rest:{}}; state.food={}; state.myFoods=[]; state.serverSynced=false; state.journey=null; state.lookPickShown=false; state.journeyShown=false; clearTimeout(gymSaveTimer); state.gymEdit=null; state.share={loaded:false,profile:null,busy:false,last:null,lastAt:0}; stopScan(); state.mealDraft=freshMealDraft(); celeQueue.length=0; clearTimeout(tgtTimer); tgtTimer=null; for(const k of Object.keys(pendingTargets)) delete pendingTargets[k]; state.targetEdit=null; setSync(""); onData(); return; }
       setSync(t("Loading your data…"));
       this.loadShare().then(()=>{ maybePublish(); refreshFriendNames(); if(state.view==="profile") renderProfile(); });
-      this.watchFriends(); this.watchChallenges();
+      this.watchFriends(); this.watchChallenges(); this.watchPlans();
       this.col = collection(fs, "users", user.uid, "items");
       this.unsub = onSnapshot(this.col, { includeMetadataChanges:true }, snap=>{
         const ws=[], bs=[], food={}; let prog={}, prof={}, myFoods=[], settings={rest:{}};
         snap.docs.forEach(d=>{ const v=d.data();
-          if(d.id==="foods") myFoods=Array.isArray(v.list)?v.list:[]; else if(d.id==="program") prog=v; else if(d.id==="profile") prof=v; else if(d.id==="settings") settings={rest:v.rest||{}, ...(Array.isArray(v.seenBadges)?{seenBadges:v.seenBadges}:{}), ...(Array.isArray(v.gym)?{gym:v.gym}:{}), ...(v.targets&&typeof v.targets==="object"?{targets:cleanTargets(v.targets)}:{}), ...(v.bodyweight&&typeof v.bodyweight==="object"?{bodyweight:cleanBodyweight(v.bodyweight)}:{}), ...(v.avoid&&typeof v.avoid==="object"?{avoid:cleanAvoid(v.avoid)}:{}), ...(v.deload&&typeof v.deload==="object"?{deload:cleanDeload(v.deload)}:{})}; else if(d.id.startsWith("b-")) bs.push(v); else if(d.id.startsWith("f-")) food[d.id.slice(2)]={date:d.id.slice(2),meals:v.meals||[]}; else if(d.id.startsWith("w-")) ws.push({id:d.id,...v}); });
+          if(d.id==="foods") myFoods=Array.isArray(v.list)?v.list:[]; else if(d.id==="program") prog=v; else if(d.id==="profile") prof=v; else if(d.id==="settings") settings={rest:v.rest||{}, ...(Array.isArray(v.seenBadges)?{seenBadges:v.seenBadges}:{}), ...(Array.isArray(v.gym)?{gym:v.gym}:{}), ...(v.targets&&typeof v.targets==="object"?{targets:cleanTargets(v.targets)}:{}), ...(v.bodyweight&&typeof v.bodyweight==="object"?{bodyweight:cleanBodyweight(v.bodyweight)}:{}), ...(v.avoid&&typeof v.avoid==="object"?{avoid:cleanAvoid(v.avoid)}:{}), ...(v.deload&&typeof v.deload==="object"?{deload:cleanDeload(v.deload)}:{}), ...(v.rack&&typeof v.rack==="object"?{rack:cleanRack(v.rack)}:{})}; else if(d.id.startsWith("b-")) bs.push(v); else if(d.id.startsWith("f-")) food[d.id.slice(2)]={date:d.id.slice(2),meals:v.meals||[]}; else if(d.id.startsWith("w-")) ws.push({id:d.id,...v}); });
         // One-time fix for days missing muscle tags. Only on server data, so a stale offline copy never overwrites newer edits.
         const mp=migrateProgram(prog), days=mp.days;
         if(state.gymEdit){ if(state.gymEdit.gym===undefined) delete settings.gym; else settings.gym=state.gymEdit.gym; }
         if(Object.keys(pendingTargets).length) settings.targets=applyPendingTargets(settings.targets,pendingTargets);   // unsaved target edits survive a refresh
-        state.workouts=ws; state.days=days; state.body=bs; state.profile=prof; state.settings=settings; state.food=food; state.myFoods=myFoods; state.serverSynced=!snap.metadata.fromCache;
+        state.workouts=ws; state.days=days; state.body=bs; state.profile=prof; state.settings=settings; useRack(settings.rack); state.food=food; state.myFoods=myFoods; state.serverSynced=!snap.metadata.fromCache;
         if(snap.docChanges().length) state.dataRev=(state.dataRev||0)+1;  // metadata-only snapshots ("saved") change nothing
         if(mp.needsSave && !snap.metadata.fromCache) this.saveDays(days);
         setSync(snap.metadata.hasPendingWrites ? (navigator.onLine===false?t("Offline · will sync"):t("Saving…")) : (snap.metadata.fromCache?t("Offline"):t("Synced")));
@@ -753,6 +766,14 @@ const store = {
     ];
   },
   stopFriends(){ this.fUnsub.forEach(u=>u()); this.fUnsub=[]; },
+  // Plans sent to me and by me (shared-plans.js).
+  sUnsub:[],
+  watchPlans(){
+    this.stopPlans(); const uid=this.user.uid, p=state.plans;
+    const on=k=>onSnapshot(query(collection(fs,"plans"),where(k,"==",uid)), snap=>{ p[k]=snap.docs.map(d=>d.data()); plansChanged(); }, e=>console.error(e));
+    this.sUnsub=[on("to"),on("from")];
+  },
+  stopPlans(){ this.sUnsub.forEach(u=>u()); this.sUnsub=[]; },
   // Challenges I am in (members array-contains me), and the scores of the one I have open.
   cUnsub:[], pUnsub:null,
   watchChallenges(){
@@ -805,7 +826,7 @@ const store = {
       // From here on nothing in the app may write to this account again (badges, the summary publisher, name refresh
       // would otherwise recreate documents while they are being deleted), and the live listeners stop.
       this.wiping=true; state.journeyShown=true; try{ sessionStorage.setItem("ironlog.wiping","1"); }catch(e){}
-      this.stopFriends(); this.stopChallenges(); if(this.unsub){ this.unsub(); this.unsub=null; }
+      this.stopFriends(); this.stopChallenges(); this.stopPlans(); if(this.unsub){ this.unsub(); this.unsub=null; }
       const ps=await T(getDoc(doc(fs,"profiles",uid))), prof=ps.exists()?ps.data():null;
       if(prof){
         step="share"; onStep(step);
@@ -829,6 +850,8 @@ const store = {
           await T(b.commit());
         }
       }
+      step="plans"; onStep(step);
+      for(const k of ["to","from"]) await delAll((await T(getDocs(query(collection(fs,"plans"),where(k,"==",uid))))).docs.map(d=>d.ref));
       step="blocks"; onStep(step);
       await delAll((await T(getDocs(query(collection(fs,"blocks"),where("blocker","==",uid))))).docs.map(d=>d.ref));
       step="items"; onStep(step);
@@ -999,7 +1022,7 @@ function incomingChallenges(){
   return state.challenges.docs.filter(ch=>ch.members.includes(me)&&!ch.joined.includes(me)&&statusOf(ch,t)!=="finished").length;
 }
 function renderFriendsBadge(){
-  const n=incomingRequests(), m=incomingChallenges(), b=document.querySelector('.tabbar [data-tab="friends"]'); if(b) b.classList.toggle("has-dot",n+m>0); renderPills();
+  const n=incomingRequests()+newPlans().length, m=incomingChallenges(), b=document.querySelector('.tabbar [data-tab="friends"]'); if(b) b.classList.toggle("has-dot",n+m>0); renderPills();
 }
 // After a rename, put my new username into my friendship docs (once per session).
 function refreshFriendNames(){
@@ -1034,6 +1057,7 @@ function boardHtml(g){
   const ranked=rows.filter(r=>r.value!==null), top=ranked.slice(0,3), order=top.length===3?[top[1],top[0],top[2]]:top.length===2?[top[1],top[0]]:top;
   const who=r=>`${esc(r.name)}${r.isMe?" "+esc(t("(you)")):""}`;
   const ready=boardReady(g.friends,state.friends.data);
+  if(V2) return screenHtml("friends.rows",{metric:m,ready,segHtml:`<div class="seg" role="group" aria-label="${esc(t("Leaderboard"))}">${[["week","This week"],["month","This month"],["level","Level"]].map(([v,l])=>`<button type="button" data-act="board-set" data-v="${v}" aria-pressed="${m===v}">${t(l)}</button>`).join("")}</div>`,rows:rows.map(r=>({...r,text:txt(r),nameHtml:esc(r.name),avatarHtml:avatarHtml(r.name)}))},()=>"");
   const podium=!ready?`<p class="prev" style="margin:0">${t("Loading…")}</p>`:order.length?podiumMarkup(order.map(r=>({rank:r.rank, crown:r.rank===1&&(m==="level"||r.value>0), av:esc(initialsOf(r.name)), who:who(r), valueText:esc(txt(r))}))):"";
   const rest=ready?rows.filter(r=>!top.includes(r)):[];
   const seg=[["week","This week"],["month","This month"],["level","Level"]].map(([v,l])=>`<button type="button" data-act="board-set" data-v="${v}" aria-pressed="${m===v}">${t(l)}</button>`).join("");
@@ -1181,7 +1205,7 @@ function renderChallengePage(el){
   h+=c.confirm?`<div class="card"><span>${esc(owner?t("Delete this challenge for everyone?"):t("Leave this challenge?"))}</span><div class="row"><button type="button" class="btn small" data-act="ch-no">Keep</button><button type="button" class="btn small danger" data-act="${owner?"ch-delete-yes":"ch-leave-yes"}" data-id="${esc(ch.id)}">${owner?"Delete":"Leave"}</button></div></div>`
     :`<div class="row"><button type="button" class="btn small danger" data-act="ch-confirm">${owner?"Delete challenge":"Leave challenge"}</button></div>`;
   cut(); const [headHtml,standingHtml,boardHtml,resultHtml,actionsHtml]=parts;
-  el.innerHTML=screenHtml("challenges.open",{headHtml,standingHtml,boardHtml,resultHtml,actionsHtml},classicChallengePage);
+  el.innerHTML=screenHtml("challenges.open",{total,rows:rows.map(r=>({rank:r.rank,value:r.joined?r.days:null,isMe:r.uid===me,text:r.joined?tn("{n} day","{n} days",r.days):t("Invited"),nameHtml:`<bdi dir="ltr">@${esc(r.name)}</bdi>`,avatarHtml:avatarHtml(r.name)})),headHtml,standingHtml,boardHtml,resultHtml,actionsHtml},classicChallengePage);
   if(win.includes(me)&&c.progressReady===ch.id){
     let seenW=[]; try{ seenW=JSON.parse(lsGet("ironlog.seenWins")||"[]"); }catch(e){}
     const fresh=newWins([{cid:ch.id,name:chRange(ch),finished:true,won:true}],Array.isArray(seenW)?seenW:[]);
@@ -1238,7 +1262,7 @@ function chClick(act,d){
 const inFriends=()=>state.view==="friends"||state.view==="find";
 function renderFind(){
   if(!store.user) return;
-  $("#view-find").innerHTML=screenHtml("friends.find",{cardHtml:findCardHtml(),reportHtml:reportPanelHtml()},classicFind);
+  $("#view-find").innerHTML=screenHtml("friends.find",{username:(state.share.profile||{}).username||"",cardHtml:findCardHtml(),reportHtml:reportPanelHtml()},classicFind);
 }
 function classicFind(P){ return P.cardHtml+P.reportHtml; }
 function renderFriends(){
@@ -1246,9 +1270,10 @@ function renderFriends(){
   const f=state.friends, el=$("#view-friends"); if(!store.user) return;
   if(!f.loaded){ el.innerHTML=`<h2>Friends</h2><p class="prev">Loading…</p>`; return; }
   const g=groupFriendships(f.docs,store.user.uid,f.blocks);
+  if(state.plans.view){ renderPlanView(el,g); return; }
   if(f.open){ renderFriendPage(el,g); return; }
   loadFriendData(false);
-  let R="",F="",M="";
+  let R=planBannerHtml(),F="",M="";
   if(g.requests.length) R+=`<div class="card banner"><h3>Requests</h3>${g.requests.map(x=>`<div class="stack" style="gap:6px"><div class="row">${avatarHtml(personName(x))}<div class="grow">${friendLabel(x)}</div></div><div class="row">${frBtn("fr-accept",x,"Accept","primary")}${frBtn("fr-decline",x,"Decline")}${frBtn("fr-block-now",x,"Block")}</div></div>`).join("")}</div>`;
   const B=boardHtml(g);
   if(g.friends.length) F+=`<div class="card"><h3>Friends</h3>${g.friends.map(friendRow).join("")}<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="fr-refresh">Refresh</button></div></div>`;
@@ -1278,11 +1303,12 @@ function renderFriendPage(el,g){
   const d=f.data[uid], p=d&&d.profile, sm=p&&p.summary, who=p?p.displayName:iso("@"+(x.name||""));
   if(!d) store.friendProfile(uid).then(()=>{ if(inFriends()&&f.open===uid) renderFriends(); });
   const head=`<div class="row"><button class="btn small" data-act="fr-back">Back</button></div><h2>${esc(who)}</h2>${x.name?`<bdi dir="ltr" class="prev">@${esc(x.name)}</bdi>`:""}`;
-  let body="", duo="", table="";
+  let body=friendPlansHtml(x,who), duo="", table="", duel=null;
   if(!d) body+=`<p class="prev">Loading…</p>`;
   else if(!sm) body+=`<p class="prev">${esc(t("{name} isn't sharing right now",{name:who}))}</p>`;
   else{
     const cell=(r,v,lead)=>`<td class="${lead?"lead":""}">${r.key==="volumeWeekKg"?Math.round(v).toLocaleString("en-US"):v}${lead?' <span role="img" aria-label="Ahead">✓</span>':""}</td>`;
+    duel={who,mine:currentSummary().level,theirs:sm.level,last:sm.lastWorkout?t("{name} last trained {d}",{name:who,d:fmtDate(sm.lastWorkout)}):t("No workouts yet"),rows:compareSummaries(currentSummary(),sm).map(r=>({...r,label:t(CMP_LABEL[r.key])}))};
     duo=duoHtml(who,currentSummary(),sm); table=`<div class="card"><table class="cmp"><thead><tr><th></th><th>You</th><th>${esc(who)}</th></tr></thead><tbody>${compareSummaries(currentSummary(),sm).map(r=>`<tr><td>${esc(t(CMP_LABEL[r.key]))}</td>${cell(r,r.mine,r.leader==="me")}${cell(r,r.theirs,r.leader==="them")}</tr>`).join("")}</tbody></table>
       <span class="prev">${esc(sm.lastWorkout?t("Last workout: {d}",{d:fmtDate(sm.lastWorkout)}):t("No workouts yet"))}</span></div>`;
   }
@@ -1291,7 +1317,7 @@ function renderFriendPage(el,g){
     :f.confirm==="block"?ask(t("Block {name}? They are removed from your friends and cannot send you requests.",{name:who}),"fr-block-yes","Block")
     :`<div class="row"><button class="btn small" data-act="fr-remove">Remove friend</button><button class="btn small danger" data-act="fr-block">Block</button>${x.name?frBtn("fr-report",x,"Report"):""}</div>`;
   // named parts so a look can arrange them its own way (screenHtml "friends.page")
-  el.innerHTML=screenHtml("friends.page",{headHtml:head,bodyHtml:body,duoHtml:duo,tableHtml:table,actionsHtml:acts,reportHtml:reportPanelHtml()},classicFriendPage);
+  el.innerHTML=screenHtml("friends.page",{duel,headHtml:head,bodyHtml:body,duoHtml:duo,tableHtml:table,actionsHtml:acts,reportHtml:reportPanelHtml()},classicFriendPage);
 }
 function classicFriendPage(P){ return P.headHtml+P.bodyHtml+P.duoHtml+P.tableHtml+P.actionsHtml+P.reportHtml; }
 // One write plan, one toast. Offline and every failure share a message, so a block is never revealed.
@@ -1310,6 +1336,109 @@ async function requestFriend(me,mine,other,name,now,g){
       if(s.exists()&&s.data().status==="pending"&&s.data().requester===other){ frDo(planAccept({me,other,now}),"You are now friends"); return; } }catch(e){}
   }
   toast(t(r.reason==="offline"?"You're offline. Try again when you're back online.":"Couldn't save. Check your connection."));
+}
+/* ---------- PLANS BETWEEN FRIENDS (shared-plans.js) ---------- */
+function plansNow(){
+  const f=state.friends, p=state.plans; if(!state.authed||!store.user||!f.loaded) return {incoming:[],sent:[]};
+  const all=new Map([...p.to,...p.from].filter(d=>d&&d.from&&d.to).map(d=>[d.from+"_"+d.to,d]));
+  return groupPlans([...all.values()],store.user.uid,groupFriendships(f.docs,store.user.uid,f.blocks).friends);
+}
+const newPlans=()=>plansNow().incoming.filter(p=>!p.used);
+function plansChanged(){ renderFriendsBadge(); if(["log","days","friends"].includes(state.view)) renderSoon(); }
+const friendOf=u=>{ const f=state.friends; return groupFriendships(f.docs,store.user.uid,f.blocks).friends.find(x=>x.uid===u)||null; };
+const planWho=u=>{ const x=friendOf(u); return x?(personName(x)||t("Unknown user")):t("Unknown user"); };
+const planSize=days=>tn("{n} day","{n} days",days.length)+" · "+tn("{n} exercise","{n} exercises",days.reduce((a,d)=>a+d.exercises.length,0));
+// Shown on Today, Plan and Friends until the plan is used or removed.
+function planBannerHtml(){
+  return newPlans().map(p=>{ const who=planWho(p.uid); return `<button type="button" class="card banner spbanner" data-act="sp-open" data-uid="${esc(p.uid)}">${avatarHtml(who)}<span class="grow stack" style="gap:2px"><b>${esc(t("{name} sent you a plan",{name:who}))}</b><span class="prev">${esc(p.title)} · ${esc(planSize(p.days))}</span></span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join("");
+}
+function friendPlansHtml(x,who){
+  const {incoming,sent}=plansNow(), p=incoming.find(y=>y.uid===x.uid), s=sent.find(y=>y.uid===x.uid);
+  const line=(title,sub,btn)=>`<div class="row sprow"><span class="grow stack" style="gap:2px"><b>${esc(title)}</b><span class="prev">${esc(sub)}</span></span>${btn}</div>`;
+  return `<div class="card spcard"><h3>${t("Training plans")}</h3>${p?line(p.title,t("From {name}",{name:who})+" · "+(p.used?t("Started {d}",{d:fmtDate(isoOf(p.updated))}):planSize(p.days)),`<button type="button" class="btn small" data-act="sp-open" data-uid="${esc(x.uid)}">${t("Open")}</button>`):""}${
+    s?line(s.title,s.used?t("{name} started it {d}",{name:who,d:fmtDate(isoOf(s.updated))}):t("Sent. Not started yet."),`<button type="button" class="btn small" data-act="sp-unsend" data-uid="${esc(x.uid)}">${t("Take back")}</button>`):""}${
+    !p&&!s?`<p class="prev" style="margin:0">${esc(t("Train the same plan, or make one for {name}.",{name:who}))}</p>`:""}
+    <button type="button" class="btn ${p&&!p.used?"":"primary"}" data-act="sp-new" data-uid="${esc(x.uid)}">${t(s?"Send a new plan":"Send a plan")}</button></div>`;
+}
+const isoOf=ms=>new Date(ms||Date.now()).toLocaleDateString("en-CA");
+function spDaysHtml(days,{edit=false,bad=null}={}){
+  return days.map((d,i)=>`<div class="card spday"><div class="row" style="flex-wrap:nowrap">${disc(i,i+1)}<span class="grow stack" style="gap:2px"><span class="dayname">${esc(nameOf("day",d.name))}</span><span class="prev">${d.weekdays.length?WEEK.filter(x=>d.weekdays.includes(x)).map(x=>nameOf("weekday",WD[x])).join(" · "):t("Any day")}</span></span>${edit&&days.length>1?`<button type="button" class="btn ghost small danger" data-act="sp-rm-day" data-i="${i}" aria-label="${esc(t("Remove {name}",{name:nameOf("day",d.name)}))}">✕</button>`:""}</div>
+    <ol class="exlist">${d.exercises.map((n,k)=>{ const nm=nameOf("ex",n), why=bad?(bad.gym.includes(n)?t("Not in your gym"):bad.avoid.includes(n)?t("You avoid this"):""):"";
+      return `<li><span class="n">${k+1}</span><span class="t">${esc(nm)}${why?` <span class="prev spbad">${esc(why)}</span>`:""}</span>${edit?`<button type="button" class="btn ghost small" data-act="sp-swap" data-i="${i}" data-k="${k}" aria-label="${esc(t("Swap {name}",{name:nm}))}">${t("Swap")}</button><button type="button" class="btn ghost small danger" data-act="sp-rm-ex" data-i="${i}" data-k="${k}" aria-label="${esc(t("Remove {name}",{name:nm}))}">✕</button>`:infoBtn(n)}</li>`; }).join("")}</ol></div>`).join("");
+}
+const SP_GOALS=["muscle","strength","fat-loss","recomp","maintain"], SP_EXP=[["beginner","Beginner"],["intermediate","Intermediate"],["advanced","Advanced"]];
+function spGym(v){ return v==="mine"?state.settings.gym:(GYM_PRESETS.find(p=>p.id===v)||GYM_PRESETS[GYM_PRESETS.length-1]).equipment; }
+function renderPlanView(el,g){
+  const V=state.plans.view, back=`<div class="row"><button type="button" class="btn small" data-act="sp-close">${t("Back")}</button></div>`;
+  if(V.mode==="open"){
+    const p=plansNow().incoming.find(x=>x.uid===V.uid); if(!p){ state.plans.view=null; renderFriends(); return; }
+    const who=planWho(p.uid), bad=misfits(p.days,{gym:state.settings.gym,avoid:state.settings.avoid}), nBad=new Set([...bad.gym,...bad.avoid]).size;
+    const use=V.ask?`<div class="card spask"><b>${esc(tn("Replace your {n} day, or keep it and add these?","Replace your {n} days, or keep them and add these?",state.days.length))}</b><p class="prev" style="margin:0">${t("Workouts you already logged always stay.")}</p><div class="row"><button type="button" class="btn primary" data-act="sp-replace">${t("Replace my days")}</button><button type="button" class="btn" data-act="sp-add">${t("Add to my days")}</button><button type="button" class="btn ghost" data-act="sp-no">${t("Cancel")}</button></div></div>`
+      :`<div class="row spuse"><button type="button" class="btn primary grow" data-act="sp-use">${t(p.used?"Use this plan again":"Use this plan")}</button><button type="button" class="btn ghost danger" data-act="sp-drop">${t("Remove")}</button></div>`;
+    el.innerHTML=back+`<div class="sphero"><span class="prev">${esc(t("From {name}",{name:who}))}</span><h2>${esc(p.title)}</h2><span class="prev">${esc(planSize(p.days))}</span>${p.note?`<blockquote>${esc(p.note)}</blockquote>`:""}</div>${use}${nBad?`<p class="notice" style="margin:0">${esc(tn("{n} exercise doesn't fit your gym or your injuries. You can swap it after you add the plan.","{n} exercises don't fit your gym or your injuries. You can swap them after you add the plan.",nBad))}</p>`:""}${spDaysHtml(p.days,{bad})}`;
+    return;
+  }
+  const x=V.uid&&friendOf(V.uid);
+  if(!x){   // no friend chosen yet (from Plan), or that friendship just ended
+    V.uid=null;
+    el.innerHTML=back+`<h2>${t("Who is it for?")}</h2>${g.friends.length?`<div class="card">${g.friends.map(y=>`<button type="button" class="fcard" data-act="sp-pick" data-uid="${esc(y.uid)}">${avatarHtml(personName(y))}<span class="grow">${friendLabel(y)}</span><svg aria-hidden="true"><use href="#i-chev"/></svg></button>`).join("")}</div>`:`<div class="card"><p class="prev" style="margin:0">${t("You need friends first.")}</p><div class="row"><button class="btn primary" data-act="pill" data-view="find">${t("Find a friend")}</button></div></div>`}`; return;
+  }
+  const who=planWho(x.uid), D=V.draft, F=V.form, chips=(k,list)=>`<div class="chips">${list.map(([v,l])=>`<button type="button" class="chip" data-act="sp-set" data-k="${k}" data-v="${v}" aria-pressed="${String(F[k])===String(v)}">${esc(l)}</button>`).join("")}</div>`;
+  if(!D){
+    const mine=cleanSharedDays(state.days);
+    el.innerHTML=back+`<h2>${esc(t("A plan for {name}",{name:who}))}</h2>
+      ${mine.length?`<div class="card"><h3>${t("Share my plan")}</h3><div class="spdiscs">${mine.map((d,i)=>disc(i,i+1)).join("")}</div><p class="prev" style="margin:0">${esc(mine.map(d=>nameOf("day",d.name)).join(" · "))}</p><button type="button" class="btn primary" data-act="sp-mine">${t("Use my days")}</button></div>`:""}
+      <div class="card"><h3>${esc(t("Build one for {name}",{name:who}))}</h3>
+        <span class="label">${t("Experience")}</span>${chips("experience",SP_EXP.map(([v,l])=>[v,t(l)]))}
+        <span class="label">${t("Goal")}</span>${chips("goal",SP_GOALS.map(v=>[v,nameOf("goal",GOALS[v])]))}
+        <span class="label">${t("Days per week")}</span>${chips("daysPerWeek",[2,3,4,5,6].map(n=>[n,n]))}
+        <span class="label">${t("Equipment")}</span>${chips("gym",[...(Array.isArray(state.settings.gym)?[["mine",t("Same as my gym")]]:[]),...GYM_PRESETS.map(p=>[p.id,t(p.name)])])}
+        <button type="button" class="btn ${mine.length?"":"primary"}" data-act="sp-build">${t("Build the plan")}</button></div>`; return;
+  }
+  el.innerHTML=back+`<h2>${esc(t("A plan for {name}",{name:who}))}</h2>
+    <div class="card"><label class="stack" style="gap:4px"><span class="label">${t("Plan name")}</span><input id="sp-title" maxlength="40" value="${esc(D.title)}"></label>
+      <label class="stack" style="gap:4px"><span class="label">${t("Message")}</span><textarea id="sp-note" maxlength="200" rows="2" placeholder="${esc(t("Start light. Add weight when all sets feel easy."))}">${esc(D.note)}</textarea></label></div>
+    ${spDaysHtml(D.days,{edit:true})}
+    <div class="row"><button type="button" class="btn primary grow" data-act="sp-send" ${state.plans.busy?"disabled":""}>${esc(t("Send to {name}",{name:who}))}</button><button type="button" class="btn ghost" data-act="sp-restart">${t("Start over")}</button></div>`;
+}
+const freshPlanDraft=u=>({mode:"send",uid:u||null,draft:null,form:{experience:"beginner",goal:"muscle",daysPerWeek:3,gym:Array.isArray(state.settings.gym)?"mine":"full"}});
+function openPlanView(v){ state.plans.view=v; if(state.view==="friends") renderFriends(); else go("friends"); window.scrollTo(0,0); }
+async function spClick(act,d){
+  const P=state.plans, V=P.view, D=V&&V.draft, me=store.user.uid, day=D&&D.days[+d.i], redraw=()=>renderFriends();
+  switch(act){
+    case "sp-open": openPlanView({mode:"open",uid:d.uid,ask:false}); return;
+    case "sp-new":{ const f=()=>openPlanView(freshPlanDraft(d.uid)); if($("#plansheet").open) afterSheet("#plansheet",f); else f(); return; }
+    case "sp-unsend": frDo(planDrop({from:me,to:d.uid}),"Plan taken back"); return;
+  }
+  if(!V) return;
+  switch(act){
+    case "sp-close": P.view=V.mode==="send"&&D?{...V,draft:null}:null; redraw(); window.scrollTo(0,0); return;
+    case "sp-pick": V.uid=d.uid; redraw(); return;
+    case "sp-set": V.form[d.k]=d.k==="daysPerWeek"?Number(d.v):d.v; redraw(); return;
+    case "sp-mine": V.draft={title:t("My plan"),note:"",days:cleanSharedDays(state.days)}; redraw(); window.scrollTo(0,0); return;
+    case "sp-build": V.draft={title:t("Plan for {name}",{name:planWho(V.uid)}).slice(0,40),note:"",days:planFor({...V.form,gym:spGym(V.form.gym)})}; redraw(); window.scrollTo(0,0); return;
+    case "sp-restart": V.draft=null; redraw(); window.scrollTo(0,0); return;
+    case "sp-rm-day": if(day&&D.days.length>1) D.days.splice(+d.i,1); redraw(); return;
+    case "sp-rm-ex": if(day){ if(day.exercises.length>1) day.exercises.splice(+d.k,1); else if(D.days.length>1) D.days.splice(+d.i,1); else toast(t("A plan needs at least one exercise")); } redraw(); return;
+    case "sp-swap":{ const n=day&&nextSwap(day,+d.k,spGym(V.form.gym)); if(n) day.exercises[+d.k]=n; else toast(t("Nothing to swap it with")); redraw(); return; }
+    case "sp-send":{ if(P.busy||!D) return; P.busy=true; const who=planWho(V.uid); redraw();
+      const r=await store.friendAction(planSend({me,other:V.uid,title:D.title,note:D.note,days:D.days,now:Date.now()})); P.busy=false;
+      if(state.plans!==P) return;   // signed out meanwhile
+      if(r.ok){ if(P.view===V){ P.view=null; state.friends.open=V.uid; } toast(t("Plan sent to {name}",{name:who})); } else toast(t(r.reason==="offline"?"You're offline. Try again when you're back online.":"Couldn't save. Check your connection."));
+      if(state.view==="friends"){ redraw(); if(r.ok) window.scrollTo(0,0); } return; }
+    case "sp-use": if(state.days.length){ V.ask=true; redraw(); return; } usePlan(V.uid,"replace"); return;
+    case "sp-no": V.ask=false; redraw(); return;
+    case "sp-replace": usePlan(V.uid,"replace"); return;
+    case "sp-add": usePlan(V.uid,"add"); return;
+    case "sp-drop": P.view=null; frDo(planDrop({from:V.uid,to:me}),"Removed"); redraw(); return;
+  }
+}
+function usePlan(from,mode){
+  const p=plansNow().incoming.find(x=>x.uid===from); if(!p||state.serverSynced!==true&&!state.days.length) { if(p) toast(t("Still loading your data. Try again in a moment.")); return; }   // never write days over a plan that has not loaded yet
+  store.saveDays(importDays(state.days,p.days,mode,uid)); state.editDay=null; state.pickSplit=false; state.plans.view=null;
+  state.plans.to=state.plans.to.map(d=>d.from===from?{...d,status:"used",updated:Date.now()}:d); renderFriendsBadge();   // the banner goes at once, also offline
+  store.friendAction(planUsed({from,me:store.user.uid,now:Date.now()}));   // tells the sender it was started; not worth a message when it fails
+  go("days"); toast(t("{title} is ready",{title:p.title}));
 }
 function frClick(act,d){
   const f=state.friends, me=store.user.uid, now=Date.now(), g=groupFriendships(f.docs,me,f.blocks), other=d.uid, name=d.name;
@@ -1432,7 +1561,7 @@ function todayCtx(F,w){
 function renderLog(){
   const w = workoutFor(state.date);
   const dateLabel = state.date===today()?t("Today"):fmtDate(state.date);
-  const F={hero:levelHero(),deload:deloadBannerHtml(),hint:lookHintHtml()+updateCardHtml()+apkCardHtml(),journey:(state.days.length||state.serverSynced!==true?"":journeyCard()),
+  const F={hero:levelHero(),deload:deloadBannerHtml(),hint:planBannerHtml()+lookHintHtml()+updateCardHtml()+apkCardHtml(),journey:(state.days.length||state.serverSynced!==true?"":journeyCard()),
     date:`<div class="row">
     <div class="grow"><div class="label">Workout date</div><h2>${dateLabel}</h2></div>
     <input type="date" id="log-date" value="${state.date}" max="${today()}" style="width:auto">
@@ -1482,7 +1611,7 @@ function renderLog(){
   syncShell(true);
 }
 // V2's full-screen workout: a body class hides the header and tab bar, and it owns one history entry so Back returns to Today.
-let wkPushed=false, FX=null;
+let wkPushed=false, FX=null, everAuthed=false;   // everAuthed: the first paint is always "not signed in yet" and must not close a workout that a reload reopens
 function syncShell(on){
   if(!V2) return;
   document.body.classList.toggle("wk-open",!!on&&state.view==="log"&&!!document.querySelector("#view-log .fshell"));   // only when the full screen was really drawn: it hides the tab bar and brings its own close button
@@ -1498,7 +1627,6 @@ function closeWk(){ if(wkPushed&&history.state&&history.state.wk){ history.back(
 // The workout is no longer on screen for another reason (midnight): give its history entry back, so Back has no dead step.
 function leaveWk(){ if(!state.wkOpen) return; state.wkOpen=false; if(wkPushed&&history.state&&history.state.wk) history.back(); }
 window.addEventListener("popstate",()=>{ const s=history.state; if(!wkPushed||(s&&(s.wk||s.sheet||s.exinfo||s.demoview||s.family))) return; wkPushed=false; state.wkOpen=false; state.pickDay=false; stopEditing(); if(state.view==="log"){ renderLog(); window.scrollTo(0,0); } });
-if(V2&&history.state&&history.state.wk){ state.wkOpen=true; wkPushed=true; }   // a reload stays in the workout
 // Target chip (or its editor) and the "what to try today" line under the Last time line.
 function adviceText(sug){
   if(!sug) return "";
@@ -1628,7 +1756,7 @@ function recapCtx(w){
   const xpOf=ws=>{ const i={...goalsInput(),workouts:ws}; return xpSummary(i,badges(i)).xp; };
   const times=w.entries.flatMap(e=>e.sets.map(s=>s.t)).filter(x=>x>0);
   const r=recapOf(w,{prs:[...new Set(prs)],xp:Math.max(0,xpOf(state.workouts)-xpOf(state.workouts.filter(x=>x.date!==w.date))),minutes:times.length?elapsedMin(w,Math.max(...times)):null});
-  return {...r,kgMoved:r.kg,levels:Object.fromEntries(Object.entries(r.muscles).map(([m,n])=>[m,muscleLevel(n)])),dateLabel:fmtDate(w.date),dayName:nameOf("day",(dayById(w.dayId)||{}).name||w.dayName||"Free workout"),streak:trainingStreak(state.workouts,state.days,today())};
+  return {...r,kgMoved:r.kg,big:headline(r),levels:Object.fromEntries(Object.entries(r.muscles).map(([m,n])=>[m,muscleLevel(n)])),dateLabel:fmtDate(w.date),dayName:nameOf("day",(dayById(w.dayId)||{}).name||w.dayName||"Free workout"),streak:trainingStreak(state.workouts,state.days,today())};
 }
 // "+ Exercise" sheet = the one exercise picker (workout, Days editor "+ Add exercise", Swap). state.exPick = {mode:"workout"} | {mode:"day",dayId} | {mode:"swap",dayId,k}.
 // Muscle tabs (the context's muscles first, then All), a short list (curated, popular first; dataset exercises only after Show more), and a search that ranks the context's muscles first.
@@ -1711,9 +1839,11 @@ function cardioSheetHtml(){
 // and refreshed after each Workout render while open.
 function sheetHtml(id){ return id==="#exsheet"?exSheetHtml():id==="#mealsheet"?mealSheetHtml():id==="#plansheet"?planSheetHtml():id==="#targetsheet"?targetSheetHtml():cardioSheetHtml(); }
 // The Plan page keeps its three less-used actions here so the page itself stays calm.
+// Closes a sheet and runs fn once its history step is gone, so a new step is not pushed in between.
+function afterSheet(id,fn){ let done=false; const go2=()=>{ if(done) return; done=true; fn(); }; window.addEventListener("popstate",go2,{once:true}); setTimeout(go2,400); closeSheet(id); }
 function planSheetHtml(){
   return `<div class="sheet-head"><h2>Edit plan</h2><button class="btn ghost small" data-act="sheet-close" aria-label="Close">✕</button></div>
-    <div class="stack" style="margin-top:10px"><button class="btn" data-act="journey-open">Plan my training</button><button class="btn" data-act="add-day">Add a day</button><button class="btn" data-act="change-split">Change split</button></div>`;
+    <div class="stack" style="margin-top:10px"><button class="btn" data-act="journey-open">Plan my training</button><button class="btn" data-act="add-day">Add a day</button><button class="btn" data-act="change-split">Change split</button><button class="btn" data-act="sp-new">Share with a friend</button></div>`;
 }
 function openSheet(id){
   if(id==="#exsheet") state.exSearch={q:"",n:8,tab:null,other:false};
@@ -1902,7 +2032,7 @@ function weekStrip(){
   if(pk!=null){ const cur=dayForWeekday(pk);
     picker=`<div class="card"><div class="row"><b class="grow">${esc(t("Plan for {day}",{day:nameOf("weekday",WD[pk])}))}</b><button class="btn ghost small" data-act="wd-close" aria-label="Close">✕</button></div>
       <div class="chips">${state.days.map(d=>`<button class="chip" data-act="wd-set" data-wd="${pk}" data-id="${esc(d.id)}" aria-pressed="${!!cur&&cur.id===d.id}">${esc(nameOf("day",d.name))}</button>`).join("")}<button class="chip" data-act="wd-set" data-wd="${pk}" data-id="" aria-pressed="${!cur}">${esc(t("Rest"))}</button></div></div>`; }
-  return tip+strip+picker;
+  return screenHtml("plan.week",{tipHtml:tip,pickerHtml:picker,cells:WEEK.map(wd=>{ const d=dayForWeekday(wd); return {wd,label:nameOf("weekday",WD[wd]),today:wd===tw,open:pk===wd,i:d?state.days.findIndex(x=>x.id===d.id):-1,name:d?nameOf("day",d.name):t("Rest")}; })},()=>tip+strip+picker);
 }
 /* ---------- DELETE MY ACCOUNT ---------- */
 function renderDelete(){
@@ -2066,7 +2196,7 @@ function renderGym(){
   let h=`<div class="card"><p class="prev" style="margin:0">Tick the equipment your gym has. Exercise suggestions then only offer what you can do. To see every exercise anyway, use Show all under the suggestions: your gym stays saved.</p>
     <span class="label">Start from</span><div class="chips">${GYM_PRESETS.map(p=>`<button class="chip" data-act="gym-preset" data-p="${p.id}" aria-pressed="${sameGym(gym,p.equipment)}">${esc(t(p.name))}</button>`).join("")}</div></div>`;
   const groupsHtml=GYM_GROUPS.map(([g,label])=>`<div class="card"><h3>${label}</h3><div class="chips">${EQUIPMENT.filter(e=>e.group===g).map(e=>`<button class="chip" data-act="gym-toggle" data-id="${e.id}" aria-pressed="${on.has(e.id)}">${esc(eqLabel(e.id))}</button>`).join("")}</div></div>`).join("");
-  const injuriesHtml=injuriesCardHtml(), introHtml=h; h="";   // the page is made of named parts for screenHtml "plan.gym"
+  const injuriesHtml=injuriesCardHtml(), introHtml=h+rackCardHtml(); h="";   // the page is made of named parts for screenHtml "plan.gym"
   h+=`<div class="card"><span>${Array.isArray(gym)?esc(t("{a} of {b} items · {c} exercises available",{a:c.items,b:c.itemsTotal,c:c.exercises})):esc(t("Not set yet. Every exercise is suggested."))}</span>
     <span class="prev" role="status">${state.gymStatus==="saving"?esc(t("Saving…")):state.gymStatus==="saved"?esc(t("Saved ✓")):""}</span>
     <div class="row"><button class="btn primary" data-act="gym-done">Done</button></div></div>`;
@@ -2075,8 +2205,17 @@ function renderGym(){
     :`<div class="row" style="justify-content:flex-end"><button class="btn ghost small" data-act="gym-clear">Clear my gym</button></div>`;
   const endHtml=h;
   const groups=GYM_GROUPS.map(([g,label])=>({id:g,label,items:EQUIPMENT.filter(e=>e.group===g).map(e=>({id:e.id,label:eqLabel(e.id),on:on.has(e.id)}))}));
-  $("#view-gym").innerHTML=screenHtml("plan.gym",{introHtml,groupsHtml,groups,injuriesHtml,endHtml,count:Array.isArray(gym)?t("{a} of {b} items · {c} exercises available",{a:c.items,b:c.itemsTotal,c:c.exercises}):""},classicGym);
+  $("#view-gym").innerHTML=screenHtml("plan.gym",{exercises:c.exercises,introHtml,groupsHtml,groups,injuriesHtml,endHtml,count:Array.isArray(gym)?t("{a} of {b} items · {c} exercises available",{a:c.items,b:c.itemsTotal,c:c.exercises}):""},classicGym);
 }
+// The bar and plates behind every barbell drawing (settings.rack; plates.js has the defaults).
+function rackCardHtml(){
+  const r=cleanRack(state.settings.rack), load=loadOf(100,{kind:"barbell",bar:r.bar,plates:r.plates});
+  return `<div class="card rackcard"><h3>${t("My bar and plates")}</h3><p class="prev" style="margin:0">${t("The plates drawn while you train use only these.")}</p>
+    <div class="rackplates" role="group" aria-label="${esc(t("Plates my gym has"))}">${PLATES.map(p=>`<button type="button" data-act="rack-plate" data-v="${p}" aria-pressed="${r.plates.includes(p)}" aria-label="${esc(t("{n} kg plate",{n:p}))}">${disc(PLATES.indexOf(p),p)}</button>`).join("")}</div>
+    <span class="label">${t("Bar")}</span><div class="chips">${BARS_KG.map(k=>`<button type="button" class="chip" data-act="rack-bar" data-v="${k}" aria-pressed="${r.bar===k}">${k} kg</button>`).join("")}</div>
+    <div class="rackshow">${stageSvg(load,t("100 kg on your bar"))}<span class="prev">${esc(t("100 kg on your bar"))}${load.rest?" · "+esc(t("{n} kg left over",{n:load.rest})):""}</span></div></div>`;
+}
+function saveRack(patch){ const rack=cleanRack({...cleanRack(state.settings.rack),...patch}); useRack(rack); store.saveSettings({rack}); if(state.view==="gym") renderGym(); }
 function classicGym(P){ return `<h2>My Gym</h2>${P.introHtml}${P.groupsHtml}${P.injuriesHtml}${P.endHtml}`; }
 // Taps change the setting at once (suggestions follow); the Firestore write waits for a pause in tapping.
 function setGym(next){
@@ -2103,7 +2242,7 @@ function classicDayCard(P){
         <div class="row">${P.trainHtml}</div></div>`;
 }
 function renderDays(){
-  let h = gymHintHtml() + `<div class="row"><h2 class="grow">Training days</h2>${state.days.length?`<button class="btn small" data-act="open-plansheet">${t("Edit plan")}</button>`:""}</div>`;
+  let h = planBannerHtml() + gymHintHtml() + `<div class="row"><h2 class="grow">Training days</h2>${state.days.length?`<button class="btn small" data-act="open-plansheet">${t("Edit plan")}</button>`:""}</div>`;
   if (!state.days.length){
     h += journeyCard() + `<p class="prev" style="margin:0">Start from a common split and edit it, or build your own from scratch.</p>${tplGrid(false)}`;
     $("#view-days").innerHTML=h; return;
@@ -2125,7 +2264,7 @@ function renderDays(){
     const dayInfo=`<span class="daynum">${t("DAY {n}",{n:i+1})}${wdText?" · "+wdText.toUpperCase():""}${nd&&nd.id===d.id?" · "+t("UP NEXT"):""}</span><span class="dayname">${esc(nameOf("day",d.name))}</span>`;
     if (!editing){
       const P={id:d.id,n:i+1,name:nameOf("day",d.name),wds:WEEK.filter(x=>wds.includes(x)).map(x=>nameOf("weekday",WD[x])),next:!!(nd&&nd.id===d.id),
-        focus:d.focus.map(m=>nameOf("muscle",m)),exList:d.exercises.map(n=>nameOf("ex",n)),exCount:d.exercises.length,infoHtml:dayInfo,
+        muscles:d.focus,focus:d.focus.map(m=>nameOf("muscle",m)),exList:d.exercises.map(n=>nameOf("ex",n)),exCount:d.exercises.length,infoHtml:dayInfo,
         focusHtml:d.focus.length?`<span class="chips">${d.focus.map(m=>`<span class="chip">${esc(nameOf("muscle",m))}</span>`).join("")}</span>`:"",
         listHtml:`<span class="prev">${d.exercises.length?d.exercises.map(n=>esc(nameOf("ex",n))+warnMark(n)).join(" · "):t("No exercises yet. Tap the day to add some.")}</span>`,
         trainHtml:`<button class="btn primary small" data-act="train-day" data-id="${d.id}">Train this day</button>`};
@@ -2211,25 +2350,24 @@ function renderProgress(){
   }</tbody></table>${lifts.btn}</div>`,
   NOTE=`<p class="prev">e1RM uses the Epley formula: weight × (1 + reps ÷ 30). It lets sets of different rep counts be compared on one line.</p>`;
   // named parts so a look can arrange them its own way (screenHtml "progress.lifts")
-  $("#view-progress").innerHTML=screenHtml("progress.lifts",{headHtml:HEAD,statsHtml:STATS,chartHtml:CHART,tableHtml:TABLE,noteHtml:NOTE},classicLifts);
+  $("#view-progress").innerHTML=screenHtml("progress.lifts",{best:bestSetOf(ex,sess),headHtml:HEAD,statsHtml:STATS,chartHtml:CHART,tableHtml:TABLE,noteHtml:NOTE},classicLifts);
 }
 function classicLifts(P){ return P.headHtml+P.statsHtml+P.chartHtml+P.tableHtml+P.noteHtml; }
 // Lifts for a bodyweight exercise: no one-rep max; the best set (extra kg x reps) of each session and its reps over time.
+function bestSetOf(ex,sess){ const s=sess.flatMap(x=>x.sets).reduce((a,x)=>!a||x.w>a.w||(x.w===a.w&&x.r>a.r)?x:a,null); return s&&{ex,bw:false,w:s.w,text:kg(s.w)+" kg × "+s.r}; }
 function renderBwProgress(names,ex,sess){
   const hold=isHold(ex), load=s=>formatLoad(s.w,t("BW"));
   const pts=sess.map(s=>{ const top=bestBwSet(s.sets); return {date:s.date,r:top.r,w:top.w,sets:s.sets,score:bwScore(top)}; });
   const bestP=pts.reduce((a,p)=>p.score>a.score?p:a), lastP=pts[pts.length-1], lifts=moreList([...pts].reverse(),"lifts");
-  $("#view-progress").innerHTML=`<div class="row"><h2 class="grow">Progress</h2>
-    <select id="prog-ex" style="width:auto;max-width:60%">${names.sort().map(n=>`<option value="${esc(n)}" ${n===ex?"selected":""}>${esc(nameOf("ex",n))}</option>`).join("")}</select></div>
-  <div class="stats">
+  const headHtml=`<div class="row"><h2 class="grow">Progress</h2>
+    <select id="prog-ex" style="width:auto;max-width:60%">${names.sort().map(n=>`<option value="${esc(n)}" ${n===ex?"selected":""}>${esc(nameOf("ex",n))}</option>`).join("")}</select></div>`, statsHtml=`<div class="stats">
     <div class="stat"><div class="label">Best set</div><div class="v num">${load(bestP)} × ${bestP.r}</div></div>
     <div class="stat"><div class="label">Latest set</div><div class="v num">${load(lastP)} × ${lastP.r}</div></div>
     <div class="stat"><div class="label">Sessions</div><div class="v">${pts.length}</div></div>
-  </div>
-  <div class="card"><div class="legend"><span><i style="background:var(--accent)"></i>${t(hold?"Top set seconds over time":"Top set reps over time")}</span></div>${lineChart(pts,[{k:"r",c:"var(--accent)",main:true}],t(hold?"Top set seconds over time":"Top set reps over time"),t("One session logged. The chart appears after your second."))}</div>
-  <div class="card" style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Sets (extra kg×reps)</th><th class="r">Top set</th></tr></thead><tbody>${
+  </div>`, chartHtml=`<div class="card"><div class="legend"><span><i style="background:var(--accent)"></i>${t(hold?"Top set seconds over time":"Top set reps over time")}</span></div>${lineChart(pts,[{k:"r",c:"var(--accent)",main:true}],t(hold?"Top set seconds over time":"Top set reps over time"),t("One session logged. The chart appears after your second."))}</div>`, tableHtml=`<div class="card" style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Sets (extra kg×reps)</th><th class="r">Top set</th></tr></thead><tbody>${
     lifts.shown.map(p=>`<tr><td style="white-space:nowrap">${fmtDate(p.date)}</td><td class="num" style="font-size:13px">${p.sets.map(s=>load(s)+"×"+s.r).join(" · ")}</td><td class="r num">${load(p)}×${p.r}${p===bestP?'<span class="pr">PR</span>':""}</td></tr>`).join("")
   }</tbody></table>${lifts.btn}</div>`;
+  $("#view-progress").innerHTML=screenHtml("progress.lifts",{best:{ex,bw:true,w:bestP.w,text:load(bestP)+" × "+bestP.r+(hold?" s":"")},headHtml,statsHtml,chartHtml,tableHtml,noteHtml:""},classicLifts);
 }
 function chart(pts){
   return lineChart(pts,[{k:"e1",c:"var(--accent)",main:true},{k:"top",c:"var(--muted)",dash:true}],t("Estimated 1RM and top set weight over time"),t("One session logged. The chart appears after your second."));
@@ -2366,6 +2504,9 @@ function quickWeightCard(entry){
     <div class="row"><input id="quickw" inputmode="decimal" aria-label="${esc(t("Weight for {day} in kg",{day}))}" placeholder="${esc(t("Weight for {day} · kg",{day}))}" value="${entry.weight??""}" style="flex:1 1 140px"><button class="btn primary" type="submit">Save</button></div>
   </form>`;
 }
+// What the V2 scale shows; null without a logged weight.
+function bodyDial(){ const s=bodySorted().filter(e=>typeof e.weight==="number"), p=state.profile, n=v=>typeof v==="number"&&v>20&&v<400?v:null; if(!s.length) return null;
+  const from=p.goalStart?s.find(e=>e.date>=p.goalStart):null; return {now:s[s.length-1].weight,goal:n(p.goalWeight),start:n(p.goalWeight)!=null&&from?from.weight:null}; }
 function renderBody(){
   const p=state.profile, entry=state.body.find(e=>e.date===state.bdate)||{date:state.bdate};
   const parts=[]; let h=""; const cut=()=>{ parts.push(h); h=""; };   // the page is cut into named parts for screenHtml "progress.body"
@@ -2426,7 +2567,7 @@ function renderBody(){
     cut(); h+=`<div class="empty"><strong>No body data yet</strong>Log your weight above. Add measurements or an InBody scan whenever you have them, and Coach will start using them.</div>`;
   }
   cut(); const [qh,pf,en,tr,rc]=parts;
-  $("#view-body").innerHTML=screenHtml("progress.body",{quickHtml:qh,profileHtml:pf,entryHtml:en,trendHtml:tr,recentHtml:rc||"",profileIsForm:!profileReady()||!!state.editProfile},classicBody);
+  $("#view-body").innerHTML=screenHtml("progress.body",{dial:bodyDial(),quickHtml:qh,profileHtml:pf,entryHtml:en,trendHtml:tr,recentHtml:rc||"",profileIsForm:!profileReady()||!!state.editProfile},classicBody);
 }
 function classicBody(P){ return `<h2>Body</h2>${P.quickHtml}${P.profileHtml}${P.entryHtml}${P.trendHtml}${P.recentHtml}`; }
 
@@ -3021,7 +3162,7 @@ function renderGoals(){
       <div class="row"><span class="grow">${t("Food log: {x}",{x:"<b>"+tn("{n} day","{n} days",fdays)+"</b>"})}</span></div></div>`,
     BD=`<div class="card"><h3>${t("Badges · {a} of {b}",{a:earned.length,b:list.length})}</h3><div class="wall">${[closestFamily(allFamilies(list))||allFamilies(list)[0]].map(familyTile).join("")}</div><button class="btn secondary" data-act="badges-all">${t("Show all {n} badges",{n:list.length})}</button></div>`;
   // named parts so a look can order them its own way (screenHtml "progress.goals")
-  $("#view-goals").innerHTML=screenHtml("progress.goals",{targetHtml:TW,streaksHtml:SK,badgesHtml:BD},classicGoals);
+  $("#view-goals").innerHTML=screenHtml("progress.goals",{level:{level:xp.level,title:nameOf("level",xp.title),into:xp.into,needed:xp.needed},wallHtml:V2?`<div class="card"><h3>${t("Badges · {a} of {b}",{a:earned.length,b:list.length})}</h3><div class="wall">${allFamilies(list).map(familyTile).join("")}</div><button class="btn secondary" data-act="badges-all">${t("Show all {n} badges",{n:list.length})}</button></div>`:"",targetHtml:TW,streaksHtml:SK,badgesHtml:BD},classicGoals);
 }
 function classicGoals(P){ return `<h2>Goals</h2>${P.targetHtml}${P.streaksHtml}${P.badgesHtml}`; }
 // New badges toast once (across devices). Runs only on server-confirmed data, so an empty offline
@@ -3095,7 +3236,8 @@ function renderHistory(){
     const done=w.entries.filter(e=>e.sets.length);
     const v=done.reduce((a,e)=>a+vol(volumeSets(e.sets)),0), sets=done.reduce((a,e)=>a+countedSets(e.sets).length,0);
     const day=dayById(w.dayId), dname=day?day.name:(w.dayName||"Free workout");
-    return {date:w.date,dateLabel:fmtDateY(w.date),name:nameOf("day",dname),summaryHtml:historySummary(w,sets,v),
+    const di=state.days.findIndex(d=>d.id===w.dayId);
+    return {i:di<0?6:di,num:Number(w.date.slice(8)),month:dateText(new Date(w.date+"T12:00:00"),"month-year",{month:"long",year:"numeric"}),date:w.date,dateLabel:fmtDateY(w.date),name:nameOf("day",dname),summaryHtml:historySummary(w,sets,v),
       chipsHtml:`<div class="chips">${done.filter(e=>countedSets(e.sets).length).map(e=>`<span class="chip">${esc(nameOf("ex",e.ex))} · ${countedSets(e.sets).length}</span>`).join("")}${(w.cardio||[]).map(c=>`<span class="chip">${cardioLabel(c.type)} ${c.min} min</span>`).join("")}</div>`,
       deleteHtml:`<div class="row" style="justify-content:flex-end">${state.confirmDel===w.id
         ?`<span class="prev">Delete this workout?</span><button class="btn small" data-act="cancel-del">Keep</button><button class="btn small danger" data-act="del-w" data-id="${w.id}">Delete</button>`
@@ -3228,7 +3370,6 @@ $("#exinfo").addEventListener("click",e=>{
 });
 window.addEventListener("popstate",()=>{ if(!(history.state&&history.state.exinfo)) closeExInfo(); });
 const SCREEN_TITLES={log:"Today",overview:"Overview",coach:"Coach",body:"Body",goals:"Goals",days:"Days",progress:"Lifts",history:"History",profile:"Me",friends:"Friends",find:"Find a friend",gym:"My Gym",journey:"Plan my training",delete:"Delete my account",challenges:"Challenges"};
-if(history.state&&(history.state.exinfo||history.state.demoview||history.state.family||history.state.sheet||history.state.journey||history.state.tab)) history.replaceState(null,""); // reloaded while a sheet was open
 
 /* ---------- SCREEN WAKE LOCK ---------- */
 const wake = createWakeLock();
@@ -3288,6 +3429,7 @@ function syncMe(){
   root.querySelectorAll("[data-act=lang-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===currentLang()));
   root.querySelectorAll("[data-act=demo-size-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===demoPref()));
   const box=$("#accent-swatches"); if(box&&!box.children.length) drawSwatches();
+  if(V2&&state.authed){ const s=currentSummary(), p=state.share.profile, u=store.user; $("#me-card").innerHTML=screenHtml("me.root",{level:s.level,title:nameOf("level",s.title),name:(p&&p.displayName)||(u&&u.displayName)||t("You"),username:p?p.username:"",workouts:s.workoutsTotal,badges:s.badges,weeks:s.streakWeeks},()=>""); }
   $("#apk-row").hidden=!apkOfferNow().link;
   drawLooks(); drawPics(); picsMsg({type:"demo-status",urls:picsUrls()});
 }
@@ -3537,7 +3679,7 @@ function renderPills(){
   const list=state.authed?pillsFor(tabOf(state.view)):[];
   box.hidden=!list.length;
   if(!list.length){ box.innerHTML=""; delete box.dataset.html; return; }
-  const n=incomingRequests(), m=incomingChallenges();
+  const n=incomingRequests()+newPlans().length, m=incomingChallenges();
   const html=list.map(v=>{ const c=v==="friends"?n:v==="challenges"?m:0; return `<button class="pill" data-act="pill" data-view="${v}" aria-pressed="${v===state.view}">${esc(t(PILL_LABEL[v]))}${c?`<span class="count">${c}</span>`:""}</button>`; }).join("");
   if(box.dataset.html===html) return;  // unchanged: leave the buttons alone so keyboard focus stays
   const focused=document.activeElement&&box.contains(document.activeElement)?document.activeElement.dataset.view:null;
@@ -3562,7 +3704,7 @@ function render(){
   // Until Firebase says who is signed in, show nothing (otherwise the sign-in card flashes for a second on every open).
   if(!authed&&!state.setup&&!authKnown){ $("#nav").hidden=true; VIEWS.forEach(v=>$("#view-"+v).hidden=true); $("#view-signin").hidden=true; return; }
   $("#nav").hidden=!authed||state.view==="journey"||state.view==="delete"; $("#view-signin").hidden=authed;
-  if(!authed){ if(V2){ document.body.classList.remove("wk-open"); state.wkOpen=false; wkPushed=false; } VIEWS.forEach(v=>$("#view-"+v).hidden=true); renderSignin(); syncWake(); bootDone(); return; }
+  if(authed) everAuthed=true; if(!authed){ if(V2&&everAuthed){ document.body.classList.remove("wk-open"); state.wkOpen=false; wkPushed=false; } VIEWS.forEach(v=>$("#view-"+v).hidden=true); renderSignin(); syncWake(); bootDone(); return; }
   if(!layoutReady) return;   // V2: its screens are still loading; activateLayout redraws
   const curTab=tabOf(state.view);
   document.querySelectorAll(".tabbar button").forEach(b=>{ if(b.dataset.tab===curTab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
@@ -3579,12 +3721,20 @@ function render(){
 let booted=false;
 function bootDone(){ if(booted) return; booted=true; const b=$("#boot"); if(!b) return; setTimeout(()=>{ b.classList.add("out"); setTimeout(()=>b.remove(),260); },V2?Math.max(0,700-performance.now()):0); }
 let tabEntry=false;   // one history entry is pushed when leaving Today, so Back returns to Today
+// After a reload: an open workout or tab keeps its history step; the step of a sheet that is no longer open is walked back over.
+(function resumeHistory(){
+  const h=history.state; if(!h) return;
+  if(h.sheet||h.exinfo||h.demoview||h.family||h.journey){ window.addEventListener("popstate",resumeHistory,{once:true}); history.back(); return; }
+  if(h.wk&&V2&&state.view==="log"){ state.wkOpen=true; wkPushed=true; if(state.authed) renderSoon(); }
+  else if(h.tab&&state.view!=="log") tabEntry=true;
+  else if(h.wk||h.tab) history.back();
+})();
 function go(view){ const tb0=tabOf(view); if(tb0&&tb0!=="today"&&!tabEntry){ try{ history.pushState({tab:1},""); tabEntry=true; }catch(e){} } else if(tb0==="today"&&tabEntry){ tabEntry=false; try{ history.back(); }catch(e){} }
   state.view=view; if(view!=="goals") state.goalsAll=false; if(view!=="days") state.wdPick=null; const tb=tabOf(view); if(tb) state.tabView[tb]=view; if(view!=="journey"&&view!=="delete") try{localStorage.setItem("ironlog.view",view);}catch(e){} render(); window.scrollTo(0,0); }
 
 let renameTimer=null;
 document.addEventListener("input",e=>{
-  const r=e.target; if(r.dataset&&r.dataset.actChange==="rename"){ clearTimeout(renameTimer); renameTimer=setTimeout(()=>{ const v=r.value.trim(); if(v&&dayById(r.dataset.id)&&dayById(r.dataset.id).name!==v) editDays(ds=>{ ds.find(d=>d.id===r.dataset.id).name=v; },{quiet:true}); },700); } const t=e.target; if(t.id==="meal-kcal") state.mealDraft.kcal=t.value; if(t.id==="meal-protein") state.mealDraft.protein=t.value; if(t.id==="meal-name") state.mealDraft.name=t.value; if(t.id==="cardio-min") state.cardioDraft.min=t.value; if(t.id==="cardio-kcal") state.cardioDraft.kcal=t.value; if(t.dataset.f&&t.dataset.ex!=null){ (ui[t.dataset.ex]||={w:"",r:""})[t.dataset.f]=t.value; syncPlanned(t); } });
+  const r=e.target; if(r.dataset&&r.dataset.actChange==="rename"){ clearTimeout(renameTimer); renameTimer=setTimeout(()=>{ const v=r.value.trim(); if(v&&dayById(r.dataset.id)&&dayById(r.dataset.id).name!==v) editDays(ds=>{ ds.find(d=>d.id===r.dataset.id).name=v; },{quiet:true}); },700); } const t=e.target; { const d=state.plans.view&&state.plans.view.draft; if(d&&t.id==="sp-title") d.title=t.value; if(d&&t.id==="sp-note") d.note=t.value; } if(t.id==="meal-kcal") state.mealDraft.kcal=t.value; if(t.id==="meal-protein") state.mealDraft.protein=t.value; if(t.id==="meal-name") state.mealDraft.name=t.value; if(t.id==="cardio-min") state.cardioDraft.min=t.value; if(t.id==="cardio-kcal") state.cardioDraft.kcal=t.value; if(t.dataset.f&&t.dataset.ex!=null){ (ui[t.dataset.ex]||={w:"",r:""})[t.dataset.f]=t.value; syncPlanned(t); } });
 // The quiet preview rows follow the steppers: they show what the open row would log.
 function syncPlanned(inp){
   const ol=inp.closest&&inp.closest("ol.sets"); if(!ol) return;
@@ -3748,6 +3898,9 @@ document.addEventListener("click",e=>{
     case "share-vis":{ const p=state.share.profile; if(p&&p.visibility!==b.dataset.v) runShare({...shareFields(p),visibility:b.dataset.v}); break; }
     case "share-email":{ const p=state.share.profile; if(p) runShare({...shareFields(p),findByEmail:!p.findByEmail}); break; }
     case "share-delete": state.share.confirmDelete=true; renderProfile(); break;
+    case "sp-open": case "sp-new": case "sp-unsend": case "sp-close": case "sp-pick": case "sp-set": case "sp-mine": case "sp-build": case "sp-restart": case "sp-rm-day": case "sp-rm-ex": case "sp-swap": case "sp-send": case "sp-use": case "sp-no": case "sp-replace": case "sp-add": case "sp-drop": spClick(b.dataset.act,b.dataset); break;
+    case "rack-bar": saveRack({bar:Number(b.dataset.v)}); break;
+    case "rack-plate":{ const r=cleanRack(state.settings.rack), p=Number(b.dataset.v), on=r.plates.includes(p); if(on&&r.plates.length===1){ toast(t("Keep at least one plate")); break; } saveRack({plates:on?r.plates.filter(x=>x!==p):[...r.plates,p]}); break; }
     case "fr-request": case "fr-accept": case "fr-decline": case "fr-cancel": case "fr-block-now": case "fr-unblock": case "fr-open": case "fr-back": case "fr-refresh": case "fr-remove": case "fr-block": case "fr-no": case "fr-remove-yes": case "fr-block-yes": case "fr-report": case "fr-report-reason": case "fr-report-no": case "fr-report-send": case "fr-report-block": frClick(b.dataset.act,b.dataset); break;
     case "share-delete-no": state.share.confirmDelete=false; renderProfile(); break;
     case "share-delete-yes": store.deleteShare().then(ok=>{ state.share.confirmDelete=false; toast(t(ok?"Profile deleted":"Couldn't save. Check your connection.")); if(state.view==="profile") renderProfile(); }); break;
@@ -3806,7 +3959,7 @@ document.addEventListener("click",e=>{
     case "ex-search-more": exSearchState().n+=8; redrawPicker(); break;
     case "ex-other": exSearchState().other=true; redrawPicker(); break;
     case "ex-tab": { const S=exSearchState(); S.tab=b.dataset.m; S.n=8; S.other=false; redrawPicker(); const again=[...document.querySelectorAll('#ex-tabs [data-act="ex-tab"]')].find(x=>x.dataset.m===b.dataset.m); if(again) again.focus(); break; }
-    case "journey-open":{ const ps=$("#plansheet"); if(ps.open){ let done=false; const open2=()=>{ if(done) return; done=true; openJourney(false); }; window.addEventListener("popstate",open2,{once:true}); setTimeout(open2,400); closeSheet("#plansheet"); } else openJourney(false); break; }
+    case "journey-open": if($("#plansheet").open) afterSheet("#plansheet",()=>openJourney(false)); else openJourney(false); break;
     case "ch-new": case "ch-form-cancel": case "ch-weeks": case "ch-start": case "ch-friend": case "ch-to-friends": case "ch-create": case "ch-open": case "ch-back": case "ch-accept": case "ch-decline": case "ch-confirm": case "ch-no": case "ch-leave-yes": case "ch-delete-yes": chClick(b.dataset.act,b.dataset); break;
     case "delete-open": state.del=null; go("delete"); break;
     case "goto-history": go("history"); break;

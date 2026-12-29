@@ -48,6 +48,7 @@ export function wipePlan({ hasProfile }) {
     ...(hasProfile ? [{ id: "share", label: "Removing your shared profile…" }] : []),
     { id: "friendships", label: "Removing friendships…" },
     { id: "challenges", label: "Removing challenges…" },
+    { id: "plans", label: "Removing shared plans…" },
     { id: "blocks", label: "Removing blocks…" },
     { id: "items", label: "Removing your data…" },
     { id: "device", label: "Clearing this device…" },

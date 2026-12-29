@@ -60,6 +60,32 @@ export function stageSvg(load, label) {
   return svg("fstage k-" + load.kind, STAGE_W, STAGE_H - 22, label, DEFS + `<g class="flift">${draw(load)}</g>`, 11);
 }
 
+// A plate seen from the front, one colour per position: a training day, a workout in History, a plate you own.
+export const DISC_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
+export function disc(i, label, cls = "") {
+  const p = PLATE_LOOK[DISC_KG[((i | 0) % 7 + 7) % 7]], s = String(label ?? ""), n = s.length;
+  return `<svg class="fdisc${cls ? " " + cls : ""}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${p.fill}" stroke="${p.edge}" stroke-width="3"/><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5"/><g fill="${p.edge}" fill-opacity=".55"><rect x="42" y="13" width="16" height="7" rx="3.5"/><rect x="42" y="13" width="16" height="7" rx="3.5" transform="rotate(120 50 50)"/><rect x="42" y="13" width="16" height="7" rx="3.5" transform="rotate(240 50 50)"/></g><circle cx="50" cy="50" r="27" fill="#15171a" stroke="#c3c9cf" stroke-width="3"/>${n ? `<text x="50" y="51" text-anchor="middle" dominant-baseline="central" font-size="${n > 3 ? 19 : n > 2 ? 24 : 32}" font-weight="800" fill="#fff">${esc(s)}</text>` : ""}</svg>`;
+}
+// A bathroom-scale dial: the needle at my weight, a red mark at the target, a hollow one where I started.
+export function dial({ now, goal = null, start = null, label = "" }) {
+  const vals = [now, goal, start].filter(v => v != null && Number.isFinite(Number(v))).map(Number); if (now == null || !vals.length) return "";
+  const lo = Math.floor(Math.min(...vals) - 2), hi = Math.ceil(Math.max(...vals) + 2), W = 320, cx = 160, cy = 158, R = 138, at = v => Math.PI * (1 - (v - lo) / (hi - lo));
+  const pt = (v, r) => [f(cx + Math.cos(at(v)) * r), f(cy - Math.sin(at(v)) * r)], step = hi - lo > 30 ? 5 : 1; let g = "";
+  for (let v = lo; v <= hi; v += step) { const big = v % (step * 5) === 0, a = pt(v, R), b = pt(v, R - (big ? 18 : 10)); g += `<path d="M${a}L${b}" stroke="var(--${big ? "fg" : "steel"})" stroke-width="${big ? 3 : 2}"/>`; if (big && at(v) !== undefined) { const q = pt(v, R - 33); g += `<text x="${q[0]}" y="${q[1]}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="var(--muted)">${v}</text>`; } }
+  const mark = (v, cls) => { const a = pt(v, R + 9); return `<circle class="${cls}" cx="${a[0]}" cy="${a[1]}" r="6.5"/>`; };
+  const deg = f(90 - at(now) * 180 / Math.PI);
+  return svg("fdial", W, 174, label, `<path d="M${cx - R - 9} ${cy}A${R + 9} ${R + 9} 0 0 1 ${cx + R + 9} ${cy}" fill="none" stroke="var(--line)" stroke-width="5"/>${g}${start != null && start !== now ? mark(start, "dstart") : ""}${goal != null ? mark(goal, "dgoal") : ""}<g transform="rotate(${deg} ${cx} ${cy})"><path class="dneedle" d="M${cx - 5} ${cy}L${cx} ${cy - R + 48}L${cx + 5} ${cy}z"/></g><circle cx="${cx}" cy="${cy}" r="13" fill="#15171a" stroke="var(--steel)" stroke-width="4"/>`, 2);
+}
+// Two levels on a balance beam; tilt -1 (left is ahead) .. 1 (right is ahead).
+export function beam({ left, right, tilt = 0, label = "" }) {
+  const deg = f(Math.max(-1, Math.min(1, tilt)) * 9), end = (x, i, n) => `<g transform="translate(${x - 38} 12) scale(.76)">${disc(i, n).replace(/<svg[^>]*>|<\/svg>/g, "")}</g>`;
+  return svg("fbeam", 320, 160, label, `<path d="M160 86l34 66h-68z" fill="var(--rubber)" stroke="var(--rubber-edge)" stroke-width="2"/><g class="btilt" style="--deg:${deg}deg"><rect x="18" y="86" width="284" height="8" rx="4" fill="var(--steel)"/>${end(58, 2, left)}${end(262, 1, right)}</g><circle cx="160" cy="90" r="8" fill="#15171a" stroke="var(--steel)" stroke-width="3"/>`);
+}
+// One plate per workout on a bar that lies along the row (HTML, so it mirrors by itself in Arabic).
+export function raceBar(n, of) {
+  const cap = 12, total = Math.max(1, of), per = Math.max(1, total / cap), on = Math.min(cap, Math.ceil(Math.max(0, n) / per - 1e-9)), all = Math.min(cap, Math.ceil(total / per));
+  return `<span class="frace" aria-hidden="true">${Array.from({ length: all }, (_, i) => `<i class="${i < on ? "on" : ""}" style="--i:${i}${i < on ? `;background:${PLATE_LOOK[DISC_KG[i % 5]].fill}` : ""}"></i>`).join("")}</span>`;
+}
 // This week as a barbell: one plate a side per workout, empty outlines up to the weekly target.
 const WEEK_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 export function weekBar({ done = 0, target = 0, label = "" }) {

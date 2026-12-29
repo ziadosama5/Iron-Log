@@ -2,7 +2,7 @@
 // Every builder arranges the same named parts as the Classic screen, so no action can be lost. Screens that are not redrawn here
 // borrow Carbon's arrangement and take V2's colours from looks-forge.css.
 import { screens as carbon } from "./carbon.js";
-import { stageSvg, weekBar, bodyMap } from "./forge-art.js";
+import { stageSvg, weekBar, bodyMap, disc, dial, beam, raceBar } from "./forge-art.js";
 import { stageKind, barFor, loadOf } from "../plates.js";
 import { likeWhat } from "../recap.js";
 
@@ -58,11 +58,12 @@ function shell(c) {
 const mapLegend = c => `<div class="flegend"><span><i class="l1"></i>1–4</span><span><i class="l2"></i>5–9</span><span><i class="l3"></i>10+</span><span>${c.esc(c.t("Sets"))}</span></div>`;
 
 function recap(c) {
-  const { t, tn, esc: e, kg } = c, like = likeWhat(c.kgMoved);
+  const { t, tn, esc: e, kg } = c, like = likeWhat(c.kgMoved), big = c.big || { n: c.kgMoved, unit: "kg moved" };
   const cell = (v, label, cls = "") => `<div class="fcell ${cls}"><b class="num"${cls === "count" ? ` data-count="${v}"` : ""}>${e(v)}</b><span>${e(label)}</span></div>`;
   return `<div class="frecap" id="frecap">
     <p class="fkick">${e(c.dateLabel)}</p><h2>${e(t("{name} done", { name: c.dayName }))}</h2>
-    <div class="fbig"><b class="num" data-count="${c.kgMoved}">${e(kg(c.kgMoved))}</b><span>${e(t("kg moved"))}</span></div>
+    <div class="fbig"><b class="num" data-count="${big.n}">${e(kg(big.n))}</b><span>${e(t(big.unit))}</span></div>
+    ${c.reps && big.n !== c.reps ? `<p class="prev">${e(t("+ {n} reps with your own body", { n: c.reps }))}</p>` : ""}
     ${like ? `<p class="flike">${e(t("About {n} × {thing}", { n: like.n, thing: t(like.name).toLocaleLowerCase() }))}</p>` : ""}
     <div class="fcells">${cell(c.sets, t("Sets"))}${cell(c.minutes == null ? "–" : c.minutes, t("Minutes"))}${cell("+" + c.xp, "XP")}</div>
     ${c.prs.length ? `<div class="card fprs"><b>${e(tn("{n} new record", "{n} new records", c.prs.length))}</b><span>${c.prs.map(e).join(" · ")}</span></div>` : ""}
@@ -105,4 +106,74 @@ function overview(c) {
   return `<h2>${e(t("Overview"))}</h2>${map}${c.statsHtml}${c.trainingHtml}${c.strengthHtml}${c.weightHtml}${c.yearHtml}${c.caloriesHtml}`;
 }
 
-export const screens = { ...carbon, today, workout, "workout.screen": shell, "workout.done": recap, "progress.overview": overview };
+// ---- Plan: the week is a plate rack, every training day is a plate with its own colour ----
+function planWeek(c) {
+  const e = c.esc;
+  return `${c.tipHtml}<div class="card frackcard"><div class="frackrow">${c.cells.map(d => `<button type="button" class="fslot${d.today ? " is-today" : ""}" data-act="wd-pick" data-wd="${d.wd}" aria-pressed="${d.open}"><span class="fsl">${e(d.label)}</span>${d.i < 0 ? '<span class="fpeg" aria-hidden="true"></span>' : disc(d.i, d.i + 1)}<span class="fsn">${e(d.name)}</span></button>`).join("")}</div></div>${c.pickerHtml}`;
+}
+function dayCard(c) {
+  const { t, tn, esc: e } = c, levels = Object.fromEntries((c.muscles || []).map(m => [m, 2]));
+  return `<div class="card fdaycard${c.next ? " is-next" : ""}"><button class="daysum" data-act="edit-day" data-id="${e(c.id)}" aria-expanded="false">
+      <span class="fdh">${disc(c.n - 1, c.n)}<span class="fdt"><span class="dayname">${e(c.name)}</span><span class="prev">${[c.next ? t("Up next") : "", c.wds.join(" · "), tn("{n} exercise", "{n} exercises", c.exCount)].filter(Boolean).map(e).join(" · ")}</span></span>${(c.muscles || []).length ? `<span class="fdm" aria-hidden="true">${bodyMap(levels, "")}</span>` : ""}</span>
+      ${c.listHtml}</button>
+    <div class="row">${c.trainHtml}</div></div>`;
+}
+function gym(c) {
+  const { t, esc: e } = c;
+  return `<h2>${e(t("My Gym"))}</h2><div class="card fcount"><b class="num">${e(c.kg(c.exercises))}</b><span>${e(t("exercises you can do"))}</span></div>${c.introHtml}${c.groupsHtml}${c.injuriesHtml}${c.endHtml}`;
+}
+// ---- Progress ----
+function body(c) {
+  const d = c.dial, art = d ? dial({ ...d, label: c.t("{n} kg", { n: d.now }) + (d.goal != null ? ". " + c.t("Target {n} kg", { n: d.goal }) : "") }) : "";
+  const form = c.profileIsForm ? c.profileHtml : "", line = c.profileIsForm ? "" : c.profileHtml;
+  return `<h2>${c.esc(c.t("Body"))}</h2><div class="fscale">${art}${d && d.goal != null ? `<p class="fkey"><i></i>${c.esc(c.t("Target {n} kg", { n: d.goal }))}</p>` : ""}${c.quickHtml}</div>${form}${c.entryHtml}${c.trendHtml}${c.recentHtml}${line}`;
+}
+function lifts(c) {
+  const b = c.best; let art = "";
+  if (b) { const load = stageLoad(b.ex, b.bw, b.w); art = `<div class="card fbest"><span class="fkick">${c.esc(c.t("Best set"))}</span><b class="num" dir="ltr">${c.esc(b.text)}</b><div class="fdraw">${stageSvg(load, stageLabel(load, c))}</div><p class="fload">${c.esc(loadText(load, c))}</p></div>`; }
+  return c.headHtml + art + c.chartHtml + c.statsHtml + c.tableHtml + c.noteHtml;
+}
+function goals(c) {
+  const { t, esc: e } = c, l = c.level;
+  const lv = l ? `<div class="card flevel">${disc(l.level - 1, l.level, "big")}<div class="fdt"><span class="fkick">${e(t("Level {n}", { n: l.level }))}</span><b class="dayname">${e(l.title)}</b><span class="ebar" aria-hidden="true"><i style="width:${Math.round(100 * l.into / Math.max(1, l.needed))}%"></i></span><span class="prev">${e(t("{a} / {b} XP to level {n}", { a: l.into, b: l.needed, n: l.level + 1 }))}</span></div></div>` : "";
+  return `<h2>${e(t("Goals"))}</h2>${lv}${c.streaksHtml}${c.wallHtml || c.badgesHtml}${c.targetHtml}`;
+}
+function coach(c) { return `<h2>${c.esc(c.t("Coach"))}</h2><div class="fcoach">${c.noticeHtml}${c.tipsHtml}</div>${c.moreHtml}${c.disclaimerHtml}`; }
+function history(c) {
+  const e = c.esc; let month = null;
+  const rows = c.items.map(it => `${it.month !== month && (month = it.month) ? `<h3 class="fmonth">${e(it.month)}</h3>` : ""}<div class="card lk-hist fhist" data-open="${e(it.date)}" tabindex="0"><div class="fdh">${disc(it.i, it.num)}<span class="fdt"><span class="dayname">${e(it.name)}</span><span class="prev">${e(it.dateLabel)}</span><span class="fsum">${it.summaryHtml}</span></span></div><div class="fhfoot"><div class="lk-hchips">${it.chipsHtml}</div>${it.deleteHtml}</div></div>`).join("");
+  return `<h2>${e(c.t("History"))}</h2>${c.summaryHtml}<div class="stack">${rows}</div>${c.moreHtml}${c.backupHtml}`;
+}
+// ---- Friends: everyone's bar, one plate per workout ----
+const crown = '<svg class="i f fcrown" aria-hidden="true"><use href="#i-crown"/></svg>';
+function lane(c, r, of) {
+  const e = c.esc;
+  return `<div class="flane${r.isMe ? " me" : ""}"><div class="flh"><span class="frank num">${r.rank == null ? "–" : r.rank}</span>${r.avatarHtml}<span class="nm">${r.nameHtml}${r.isMe ? " " + e(c.t("(you)")) : ""}</span>${r.rank === 1 && r.value > 0 ? crown : ""}<b class="num">${e(r.text)}</b></div>${r.value == null ? "" : raceBar(r.value, of)}</div>`;
+}
+function friendRows(c) {
+  return `<div class="card">${c.segHtml}${c.ready ? c.rows.map(r => lane(c, r, Math.max(c.metric === "week" ? 5 : 1, ...c.rows.map(x => x.value || 0)))).join("") : `<p class="prev" style="margin:0">${c.esc(c.t("Loading…"))}</p>`}</div>`;
+}
+function friends(c) { return `<h2>${c.esc(c.t("Friends"))}</h2>${c.requestsHtml}${c.boardHtml}${c.friendsHtml}${c.manageHtml}`; }
+function find(c) {
+  const { t, esc: e } = c;
+  return `${c.cardHtml}${c.reportHtml}${c.username ? `<div class="fname"><span>${e(t("Friends find you as"))}</span><b dir="ltr">@${e(c.username)}</b></div>` : ""}`;
+}
+function friendPage(c) {
+  const { t, esc: e } = c, d = c.duel; if (!d) return c.headHtml + c.bodyHtml + c.duoHtml + c.tableHtml + c.actionsHtml + c.reportHtml;
+  const won = k => d.rows.filter(r => r.leader === k).length, me = won("me"), them = won("them"), tilt = me + them ? (them - me) / (me + them) : 0;
+  const say = me === them ? t("Neck and neck") : me > them ? t("You're ahead") : t("{name} is ahead", { name: d.who });
+  const row = r => { const m = Math.max(r.mine, r.theirs, 1); return `<li><span class="fvl">${e(r.label)}</span><b class="num${r.leader === "me" ? " lead" : ""}">${e(c.kg(Math.round(r.mine)))}</b><span class="fvs" aria-hidden="true"><i class="a" style="--w:${Math.round(100 * r.mine / m)}%"></i><i class="b" style="--w:${Math.round(100 * r.theirs / m)}%"></i></span><b class="num${r.leader === "them" ? " lead" : ""}">${e(c.kg(Math.round(r.theirs)))}</b></li>`; };
+  return `${c.headHtml}<div class="card fduel">${beam({ left: d.mine, right: d.theirs, tilt, label: say })}<div class="fnames"><b>${e(t("You"))}</b><b>${e(d.who)}</b></div><p class="fsayit">${e(say)}</p><ul>${d.rows.map(row).join("")}</ul><span class="prev">${e(d.last)}</span></div>${c.bodyHtml}${c.actionsHtml}${c.reportHtml}`;
+}
+function challengeOpen(c) {
+  const board = c.rows ? `<div class="card">${c.rows.map(r => lane(c, r, c.total)).join("")}</div>` : c.boardHtml;
+  return c.headHtml + c.standingHtml + board + c.resultHtml + c.actionsHtml;
+}
+// ---- Me: a membership card ----
+function me(c) {
+  const { t, esc: e } = c, cell = (v, l) => `<span><b class="num">${e(c.kg(v))}</b>${e(l)}</span>`;
+  return `<section class="fmember">${disc(c.level - 1, c.level, "big")}<div class="fdt"><b class="fmname">${e(c.name)}</b><span>${c.username ? `<bdi dir="ltr">@${e(c.username)}</bdi> · ` : ""}${e(c.title)}</span></div><div class="fmcells">${cell(c.workouts, t("Workouts"))}${cell(c.badges, t("Badges"))}${cell(c.weeks, t("Weeks in a row"))}</div></section>`;
+}
+
+export const screens = { ...carbon, "plan.week": planWeek, "plan.dayCard": dayCard, "plan.gym": gym, "progress.body": body, "progress.lifts": lifts, "progress.goals": goals, "progress.coach": coach, "progress.history": history,
+  "friends.board": friends, "friends.rows": friendRows, "friends.page": friendPage, "friends.find": find, "challenges.open": challengeOpen, "me.root": me, today, workout, "workout.screen": shell, "workout.done": recap, "progress.overview": overview };

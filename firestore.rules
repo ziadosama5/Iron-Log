@@ -237,6 +237,31 @@ service cloud.firestore {
       allow delete: if signedIn() && (request.auth.uid == uid || request.auth.uid == get(chPath(cid)).data.owner);
     }
 
+    // A training plan one friend sends to another: plans/{from_to}, one per direction. The sender writes it (again), the receiver
+    // may only mark it used, either can delete it, nobody else can see it. The receiving app cleans the days before using them.
+    match /plans/{planId} {
+      function planOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['from', 'to', 'title', 'note', 'days', 'status', 'updated'])
+          && d.keys().hasAll(['from', 'to', 'title', 'note', 'days', 'status', 'updated'])
+          && d.from == request.auth.uid && d.to is string && d.to != d.from
+          && planId == d.from + '_' + d.to
+          && d.title is string && d.title.size() >= 1 && d.title.size() <= 40
+          && d.note is string && d.note.size() <= 200
+          // One JSON text: rules cannot loop over a list, and checking seven days one by one passes the 1000-expression limit.
+          && d.days is string && d.days.size() >= 2 && d.days.size() <= 16000
+          && d.status == 'sent' && d.updated is number
+          && isFriendOf(d.from, d.to);
+      }
+      allow get, list: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn() && planOk();
+      allow update: if signedIn() && (planOk()
+                    || (resource.data.to == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated'])
+                        && request.resource.data.status == 'used' && request.resource.data.updated is number));
+      allow delete: if signedIn() && (resource == null || resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
     // Reports about other people. Write-only: nobody can read, list or delete them in the app,
     // the owner reads them in the Firebase console. One document per pair, so reporting again overwrites it.
     match /reports/{reportId} {

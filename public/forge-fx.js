@@ -112,7 +112,7 @@ export async function share(c, { rtl }) {
   put(c.dateLabel, 130, 44, "#a9afb6", 700); put(t("{name} done", { name: c.dayName }), 240, 110, "#ffffff");
   const up = c.top ? 0 : 200;   // no barbell lifted: no barbell drawn, the total moves up instead
   if (c.top) { const svg = pictureSvg(loadOf(c.top.weight, { kind: "barbell", bar: c.top.bar }), fill), img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await img.decode(); x.drawImage(img, 60, 300, 960, 400); }
-  put(kg(c.kgMoved), 890 - up, 230, fill); put(t("kg moved"), 960 - up, 54, "#ffffff", 700);
+  put(kg(c.big.n), 890 - up, 230, fill); put(t(c.big.unit), 960 - up, 54, "#ffffff", 700);
   const cells = [[String(c.sets), t("Sets")], [c.minutes == null ? "–" : String(c.minutes), t("Minutes")], [String(c.prs.length), t("Records")]];
   cells.forEach(([v, l], i) => { const cx = W * (rtl ? 5 - 2 * i : 1 + 2 * i) / 6; x.fillStyle = "#ffffff"; x.font = `900 96px ${face}`; x.fillText(v, cx, 1110); x.fillStyle = "#a9afb6"; x.font = `700 40px ${face}`; x.fillText(l, cx, 1165); });
   put("IRON LOG", 1285, 52, "#ffffff");

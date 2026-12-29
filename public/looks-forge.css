@@ -215,3 +215,111 @@ html:root[data-look="forge"]{
 @keyframes benda{from{transform:rotate(-180deg)}to{transform:rotate(-135deg)}}
 @keyframes bendb{from{transform:rotate(0deg)}to{transform:rotate(-50deg)}}
 @keyframes bootgone{to{opacity:0;visibility:hidden}}
+
+/* V2 everywhere (sub-project 31): one idea from the gym floor per screen */
+html:root[data-look="forge"]{
+  & .fdisc{width:52px;height:52px;flex:none;display:block;direction:ltr;font-family:var(--f-display)}
+  & .fdisc.big{width:92px;height:92px}
+  & .fdh{display:flex;gap:12px;align-items:center;width:100%;min-width:0}
+  & .fdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  & .fdt .dayname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-block:1px}
+  /* Plan */
+  & .frackcard{padding:14px 8px 12px}
+  & .frackrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative}
+  & .frackrow::before{content:"";position:absolute;inset-inline:0;top:47px;height:6px;border-radius:3px;background:var(--steel)}
+  & .fslot{position:relative;appearance:none;border:0;background:none;color:inherit;padding:0 1px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;min-height:88px;cursor:pointer;font:inherit}
+  & .fslot .fdisc{width:44px;height:44px;max-width:100%}
+  & .fpeg{width:44px;height:44px;display:grid;place-items:center}
+  & .fpeg::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--surface);border:4px solid var(--steel);box-sizing:border-box}
+  & .fsl{font:600 12px/16px var(--f-body);color:var(--muted)}
+  & .fslot.is-today .fsl{background:var(--fill);color:var(--fill-ink);border-radius:6px;padding:0 6px}
+  & .fsn{font:600 12px/1.2 var(--f-body);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .fslot:has(.fpeg) .fsn{color:var(--muted)}
+  & .fslot[aria-pressed="true"] .fdisc,& .fslot[aria-pressed="true"] .fpeg::before{outline:3px solid var(--fg);outline-offset:2px;border-radius:50%}
+  & .fdaycard .daysum{gap:10px}
+  & .fdaycard .fdm{width:84px;flex:none}
+  & .fdaycard.is-next{box-shadow:inset 0 0 0 3px var(--fill)}
+  & .fdaycard .daysum>.prev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+  & .fcount{flex-direction:row;align-items:baseline;gap:12px}
+  & .fcount b{font:900 60px/.9 var(--f-num)}
+  & .fcount span{color:var(--muted);font-size:15px}
+  /* Progress */
+  & .fscale{background:var(--surface);border-radius:var(--r-card);padding:14px 0 0;box-shadow:var(--soft)}
+  & .fscale>.card{background:none;box-shadow:none;text-align:center}
+  & .fscale .bignum{font:900 76px/.9 var(--f-num)}
+  & .fscale .bignum small{font:600 18px/1 var(--f-body)}
+  & .fdial{display:block;width:min(100%,320px);margin-inline:auto;height:auto;direction:ltr;font-family:var(--f-display);overflow:visible}
+  & .dneedle{fill:#d6322d;transform-box:view-box;transform-origin:160px 158px}
+  & .dgoal{fill:var(--good)} & .dstart{fill:var(--surface);stroke:var(--steel);stroke-width:3}
+  & .fkey{margin:6px 0 0;display:flex;gap:7px;align-items:center;justify-content:center;font-size:14px;color:var(--muted)}
+  & .fkey i{width:12px;height:12px;border-radius:50%;background:var(--good)}
+  & .fbest{align-items:center;text-align:center;gap:2px}
+  & .fbest>b{font:900 60px/1 var(--f-num)}
+  & .fbest .fdraw{height:150px;flex:none}
+  & .flevel{flex-direction:row;align-items:center;gap:16px}
+  & .flevel .dayname{font-size:32px}
+  & .wall{grid-template-columns:repeat(3,minmax(0,1fr))}
+  & .fcoach{display:flex;flex-direction:column;gap:14px}
+  & .fcoach .insight{border:0;padding:12px 0;border-top:1px solid var(--line);background:none}
+  & .fcoach h3+.insight{background:#1d2a26;color:#eef3ee;border:7px solid #8a6238;border-radius:10px;padding:18px 16px;gap:8px}
+  & .fcoach h3+.insight .label,& .fcoach h3+.insight .prev{color:#c4d2c9!important}
+  & .fcoach h3+.insight b{color:#fff}
+  & .fcoach h3+.insight>b{font:800 30px/1.08 var(--f-display);color:#fff}
+  & .fcoach h3+.insight .chip{background:rgb(255 255 255 / .12);color:#fff;border-color:transparent}
+  & .fmonth{margin:8px 0 0;font-size:24px}
+  & .fhist{padding:14px}
+  & .fsum{font:500 13px/1.3 var(--f-body);color:var(--muted)}
+  & .fhfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+  & .fhfoot .lk-hchips{flex:1 1 180px;min-width:0;overflow:hidden}
+  /* Friends */
+  & .fname{text-align:center;padding:28px 12px;display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+  & .fname b{font:900 clamp(30px,11vw,52px)/1.05 var(--f-display);color:var(--fg);overflow-wrap:anywhere}
+  & .flane{padding:12px 0 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:9px;min-width:0}
+  & .seg+.flane,& .card>.flane:first-child{border-top:0}
+  & .flh{display:flex;align-items:center;gap:9px;min-width:0}
+  & .flh .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  & .flh>b{font:800 20px/1 var(--f-num);white-space:nowrap}
+  & .frank{width:18px;font:900 24px/1 var(--f-num);color:var(--muted);text-align:center}
+  & .flane.me .avatar{box-shadow:0 0 0 3px var(--fill)}
+  & .fcrown{color:var(--gold);width:22px;height:22px;flex:none}
+  & .frace{display:flex;align-items:center;gap:3px;height:34px;position:relative;padding-inline-start:16px}
+  & .frace::before{content:"";position:absolute;inset-inline:0;top:14px;height:6px;border-radius:3px;background:var(--steel)}
+  & .frace::after{content:"";position:absolute;inset-inline-start:8px;top:7px;width:5px;height:20px;border-radius:2px;background:var(--knurl)}
+  & .frace i{position:relative;flex:1 1 0;max-width:24px;min-width:0;height:32px;border-radius:4px;box-sizing:border-box}
+  & .frace i.on{box-shadow:inset 0 0 0 1.5px rgb(0 0 0 / .3)}
+  & .frace i:not(.on){height:24px;border:1.5px dashed var(--steel);background:var(--surface)}
+  & .fduel{gap:6px}
+  & .fbeam{display:block;width:100%;max-width:380px;margin-inline:auto;height:auto;direction:ltr;font-family:var(--f-display);overflow:visible}
+  & .btilt{transform:rotate(var(--deg));transform-box:view-box;transform-origin:160px 90px}
+  & .fnames{display:flex;justify-content:space-between;gap:24px;direction:ltr;font-size:15px}
+  & .fnames b{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .fsayit{margin:0;text-align:center;font:900 32px/1.1 var(--f-display)}
+  & .fduel ul{list-style:none;margin:8px 0 0;padding:0;direction:ltr}
+  & .fduel li{display:grid;grid-template-columns:62px minmax(0,1fr) 62px;gap:2px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+  & .fvl{grid-column:1/-1;text-align:center;font-size:13px;color:var(--muted)}
+  & .fduel li b{font:800 20px/1 var(--f-num);color:var(--muted)} & .fduel li b.lead{color:var(--fg)} & .fduel li b:last-child{text-align:end}
+  & .fvs{display:grid;grid-template-columns:1fr 1fr;gap:4px;height:12px}
+  & .fvs i{height:12px;border-radius:3px;width:var(--w);min-width:2px;background:#f2bd1d;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .18)}
+  & .fvs .a{justify-self:end} & .fvs .b{background:#2563c9}
+  /* Me */
+  & .fmember{position:relative;overflow:hidden;background:linear-gradient(115deg,#26292d,#1b1d20 55%,#303439);color:#fff;border-radius:18px;padding:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center;margin-bottom:14px}
+  & .fmember::after{content:"";position:absolute;inset-block:0;inset-inline-end:26px;width:12px;background:var(--fill);transform:skewX(-18deg);opacity:.9}
+  & .fmname{font:900 36px/1 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline-end:36px}
+  & .fmember .fdt>span{color:#b6bcc3;font-size:14px;padding-inline-end:36px}
+  & .fmcells{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative;z-index:1}
+  & .fmcells span{background:rgb(20 21 23 / .94);border-radius:10px;padding:10px;font-size:12px;color:#c5cad0;display:flex;flex-direction:column;gap:2px;min-width:0}
+  & .fmcells b{font:900 28px/1 var(--f-num);color:#fff}
+  &[lang="ar"] .fdt .dayname,&[lang="ar"] .fmname,&[lang="ar"] .fsayit,&[lang="ar"] .fcoach h3+.insight>b{line-height:1.45}
+}
+@media (prefers-reduced-motion:no-preference){
+  html:root[data-look="forge"] .fenter .fslot .fdisc,html:root[data-look="forge"] .fenter .fhist .fdisc,html:root[data-look="forge"] .fenter .flevel .fdisc,html:root[data-look="forge"] .fenter .fmember .fdisc{animation:froll .7s cubic-bezier(.2,.8,.25,1.05) backwards}
+  html:root[data-look="forge"] .fenter .fslot:nth-child(2n) .fdisc{animation-delay:.07s}
+  html:root[data-look="forge"] .fenter .fslot:nth-child(3n) .fdisc{animation-delay:.14s}
+  html:root[data-look="forge"] .fenter .frace i.on{animation:fslide .4s calc(.15s + var(--i)*.05s) cubic-bezier(.2,.9,.25,1.12) backwards}
+  html:root[data-look="forge"] .fenter .dneedle{animation:fneedle 1.1s .15s cubic-bezier(.3,1.35,.45,1) backwards}
+  html:root[data-look="forge"] .fenter .btilt{animation:fbalance 1.3s .15s cubic-bezier(.35,1.7,.5,1) backwards}
+}
+@keyframes froll{from{transform:translateX(-60px) rotate(-220deg);opacity:0}}
+@keyframes fslide{from{transform:translateX(60px);opacity:0}}
+@keyframes fneedle{from{transform:rotate(-70deg)}}
+@keyframes fbalance{from{transform:rotate(0)}}

@@ -13,6 +13,7 @@ after(async () => { await env.cleanup(); });
 beforeEach(async () => { await env.clearFirestore(); });
 
 const U1 = { email: "u1@x.com", email_verified: true }, U2 = { email: "u2@x.com", email_verified: true };
+const U3 = { email: "u3@x.com", email_verified: true };
 const as = (uid, claims) => env.authenticatedContext(uid, claims).firestore();
 const anon = () => env.unauthenticatedContext().firestore();
 const seed = fn => env.withSecurityRulesDisabled(async ctx => fn(ctx.firestore()));
@@ -238,7 +239,6 @@ test("profile update keeping the same name still works after the orphan guards",
 });
 
 // ---- friends: friendships/{pairId}, blocks/{blocker}_{blocked}, friends-only profile reads ----
-const U3 = { email: "u3@x.com", email_verified: true };
 const NAMES = { u1: "ziad", u2: "zed", u3: "omar" };
 const pid = (a, b) => (a < b ? a + "_" + b : b + "_" + a);
 const fdoc = (requester, other, status = "pending", o = {}) => ({ users: [requester, other].sort(), requester, status, names: { [requester]: NAMES[requester], [other]: NAMES[other] }, updated: 1, ...o });
@@ -567,4 +567,44 @@ test("deleting my profile works when the username or e-mail document is already 
 test("a missing username document still cannot be deleted while my profile keeps using that name", async () => {
   await seed(async db => { await setDoc(doc(db, "profiles", "u1"), profile({ username: "ziad" })); });
   await assertFails(deleteDoc(doc(as("u1", U1), "usernames", "ziad")));
+});
+
+// ---- plans/{from_to}: a plan one friend sends to another ----
+const plan = (o = {}) => ({ from: "u1", to: "u2", title: "Push Pull", note: "", days: JSON.stringify([{ name: "Push", focus: ["Chest"], exercises: ["Bench Press"], weekdays: [6] }]), status: "sent", updated: 1, ...o });
+const planPair = (status = "accepted", a = "u1", b = "u2") => seed(db => setDoc(doc(db, "friendships", a + "_" + b), { users: [a, b], requester: a, status, names: { [a]: "ziad", [b]: "omar" }, updated: 1 }));
+const seedPlan = (o = {}) => seed(db => setDoc(doc(db, "plans", "u1_u2"), plan(o)));
+
+test("plans: an accepted friend can be sent a plan, and sent a new one over it", async () => {
+  await planPair(); const ref = doc(as("u1", U1), "plans", "u1_u2");
+  await assertSucceeds(setDoc(ref, plan())); await assertSucceeds(setDoc(ref, plan({ title: "Better", updated: 2 })));
+  await assertSucceeds(setDoc(ref, plan({ days: JSON.stringify(Array(7).fill({ name: "x".repeat(40), focus: ["Hamstrings & Glutes"], exercises: Array(20).fill("x".repeat(80)), weekdays: [0, 1, 2, 3, 4, 5, 6] })) })));
+});
+test("plans: not to a stranger, a pending friend, yourself, or in someone else's name", async () => {
+  const db = as("u1", U1);
+  await assertFails(setDoc(doc(db, "plans", "u1_u2"), plan()));
+  await planPair("pending"); await assertFails(setDoc(doc(db, "plans", "u1_u2"), plan()));
+  await planPair(); await assertFails(setDoc(doc(db, "plans", "u1_u1"), plan({ to: "u1" })));
+  await assertFails(setDoc(doc(as("u2", U2), "plans", "u1_u2"), plan())); await assertFails(setDoc(doc(db, "plans", "x"), plan())); await assertFails(setDoc(doc(anon(), "plans", "u1_u2"), plan()));
+});
+test("plans: the shape is checked", async () => {
+  await planPair(); const ref = doc(as("u1", U1), "plans", "u1_u2");
+  for (const bad of [{ title: "" }, { title: "x".repeat(41) }, { note: "x".repeat(201) }, { note: null }, { days: [] }, { days: "" }, { days: 5 }, { days: "x".repeat(16001) }, { status: "used" }, { updated: "1" }, { extra: 1 }]) await assertFails(setDoc(ref, plan(bad))).catch(e => { throw new Error("accepted: " + JSON.stringify(bad).slice(0, 80)); });
+});
+test("plans: only the two people read them, by id or by their own query", async () => {
+  await planPair(); await seedPlan();
+  for (const [u, c] of [["u1", U1], ["u2", U2]]) await assertSucceeds(getDoc(doc(as(u, c), "plans", "u1_u2")));
+  await assertFails(getDoc(doc(as("u3", U3), "plans", "u1_u2")));
+  await assertSucceeds(getDocs(query(collection(as("u2", U2), "plans"), where("to", "==", "u2")))); await assertSucceeds(getDocs(query(collection(as("u1", U1), "plans"), where("from", "==", "u1"))));
+  await assertFails(getDocs(collection(as("u2", U2), "plans"))); await assertFails(getDocs(query(collection(as("u3", U3), "plans"), where("to", "==", "u2"))));
+});
+test("plans: the receiver can only mark it used; both can delete, a third person cannot", async () => {
+  await planPair(); await seedPlan(); const mine = doc(as("u2", U2), "plans", "u1_u2");
+  await assertFails(updateDoc(mine, { title: "Changed" })); await assertFails(updateDoc(mine, { status: "other", updated: 2 })); await assertFails(updateDoc(mine, { status: "used", updated: 2, days: "[]" }));
+  await assertSucceeds(updateDoc(mine, { status: "used", updated: 2 })); await assertFails(updateDoc(doc(as("u3", U3), "plans", "u1_u2"), { status: "used", updated: 3 }));
+  await assertFails(deleteDoc(doc(as("u3", U3), "plans", "u1_u2"))); await assertSucceeds(deleteDoc(mine)); await seedPlan(); await assertSucceeds(deleteDoc(doc(as("u1", U1), "plans", "u1_u2")));
+});
+test("plans: removing or blocking a friend clears both directions in one batch, also when there were none", async () => {
+  await planPair(); await seedPlan(); const db = as("u2", U2), b = writeBatch(db);
+  b.set(doc(db, "blocks", "u2_u1"), { blocker: "u2", blocked: "u1", updated: 1 }); b.delete(doc(db, "friendships", "u1_u2")); b.delete(doc(db, "plans", "u2_u1")); b.delete(doc(db, "plans", "u1_u2"));
+  await assertSucceeds(b.commit()); await assertFails(setDoc(doc(as("u1", U1), "plans", "u1_u2"), plan()));
 });

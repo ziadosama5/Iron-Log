@@ -59,10 +59,27 @@ test("Overview keeps its cards and the finished screen copes with an empty worko
   const html = F["workout.done"](ctx({ kgMoved: 0, sets: 0, minutes: null, xp: 0, prs: [HOSTILE], levels: {}, dayName: HOSTILE, dateLabel: "d" }));
   assert.ok(!/NaN|undefined|<img/.test(html)); assert.match(html, /recap-share/);
 });
+const V2X = [["plan.week", { cells: [{ wd: 6, label: "Sat", i: 0, name: HOSTILE, today: true, open: false }, { wd: 0, label: "Sun", i: -1, name: "Rest", open: false }] }, ["tipHtml", "pickerHtml"]],
+  ["plan.dayCard", { id: HOSTILE, n: 9, name: HOSTILE, wds: ["Sat"], muscles: ["Chest"], exCount: 2, next: true }, ["listHtml", "trainHtml"]],
+  ["plan.gym", { exercises: 261 }, ["introHtml", "groupsHtml", "injuriesHtml", "endHtml"]],
+  ["progress.body", { dial: { now: 86, goal: 78, start: 90 } }, ["quickHtml", "profileHtml", "entryHtml", "trendHtml", "recentHtml"]], ["progress.body", { dial: null, profileIsForm: true }, ["quickHtml", "profileHtml", "entryHtml", "trendHtml", "recentHtml"]],
+  ["progress.lifts", { best: { ex: HOSTILE, bw: false, w: 80, text: HOSTILE } }, ["headHtml", "statsHtml", "chartHtml", "tableHtml", "noteHtml"]], ["progress.lifts", { best: null }, ["headHtml", "statsHtml", "chartHtml", "tableHtml", "noteHtml"]],
+  ["progress.goals", { level: { level: 4, title: HOSTILE, into: 1, needed: 0 } }, ["targetHtml", "streaksHtml", "wallHtml"]], ["progress.goals", {}, ["targetHtml", "streaksHtml", "badgesHtml"]],
+  ["progress.coach", {}, ["noticeHtml", "tipsHtml", "moreHtml", "disclaimerHtml"]],
+  ["progress.history", { items: [{ i: 0, num: 3, month: "m", name: HOSTILE, date: HOSTILE, dateLabel: HOSTILE, summaryHtml: "", chipsHtml: '<i data-act="mark-chips"></i>', deleteHtml: '<i data-act="mark-del"></i>' }] }, ["summaryHtml", "moreHtml", "backupHtml"]],
+  ["friends.board", {}, ["requestsHtml", "boardHtml", "friendsHtml", "manageHtml"]], ["friends.find", { username: HOSTILE }, ["cardHtml", "reportHtml"]],
+  ["friends.rows", { ready: true, metric: "week", rows: [{ rank: 1, value: 3, text: HOSTILE, nameHtml: "a", avatarHtml: "", isMe: true }, { rank: null, value: null, text: "–", nameHtml: "b", avatarHtml: "" }] }, ["segHtml"]],
+  ["friends.page", { duel: { who: HOSTILE, mine: 1, theirs: 1, last: HOSTILE, rows: [{ label: HOSTILE, mine: 0, theirs: 0, leader: "tie" }] } }, ["headHtml", "bodyHtml", "actionsHtml", "reportHtml"]], ["friends.page", {}, ["headHtml", "bodyHtml", "duoHtml", "tableHtml", "actionsHtml", "reportHtml"]],
+  ["challenges.open", { total: 28, rows: [{ rank: 1, value: 28, text: "", nameHtml: "a", avatarHtml: "" }] }, ["headHtml", "standingHtml", "resultHtml", "actionsHtml"]],
+  ["me.root", { level: 4, title: HOSTILE, name: HOSTILE, username: HOSTILE, workouts: 1, badges: 2, weeks: 0 }, []]];
+test("every redrawn screen draws each part once, escapes names and never prints a broken number", () => {
+  for (const [name, data, parts] of V2X) { const html = F[name](ctx({ ...mark(parts), ...data })); once(html, parts); assert.ok(!/NaN|undefined|<img/.test(html), name); }
+  const many = F["friends.rows"](ctx({ ready: true, metric: "month", segHtml: "", rows: [{ rank: 1, value: 400, text: "", nameHtml: "", avatarHtml: "" }] })); assert.ok(many.split('class="on"').length - 1 <= 12);
+});
 test("the load in words is honest about the bar, leftovers and assistance", () => {
   const say = (w, kind) => loadText(loadOf(w, { kind }), { t });
   assert.equal(say(20, "barbell"), "Just the 20 kg bar"); assert.equal(say(61, "barbell"), "20 kg bar, each side 20 · 1 kg left over");
-  assert.equal(say(180, "barbell"), "20 kg bar, each side 3×25 + 5"); assert.equal(say(15, "barbell"), "Lighter than a 20 kg bar"); assert.equal(say(0, "barbell"), ""); assert.equal(say(-20, "belt"), "20 kg of help"); assert.equal(say(0, "belt"), "Just your body"); assert.equal(say(20, "stack"), "");
+  assert.equal(say(180, "barbell"), "20 kg bar, each side 4×20"); assert.equal(say(15, "barbell"), "Lighter than a 20 kg bar"); assert.equal(say(0, "barbell"), ""); assert.equal(say(-20, "belt"), "20 kg of help"); assert.equal(say(0, "belt"), "Just your body"); assert.equal(say(20, "stack"), "");
 });
 test("the share picture has no page variables left in it", () => assert.ok(!pictureSvg(loadOf(180, { kind: "barbell" }), "#f2bd1d").includes("var(")));
 test("accents stay readable, and names built at run time have Arabic", () => {

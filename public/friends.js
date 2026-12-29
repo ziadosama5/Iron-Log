@@ -21,8 +21,10 @@ export function planAccept({ me, other, now }) {
 
 // Decline, cancel and remove friend are the same write.
 export function planRemove({ me, other }) {
-  return { ops: [{ op: "delete", path: pairPath(me, other) }] };
+  return { ops: [{ op: "delete", path: pairPath(me, other) }, ...dropPlans(me, other)] };
 }
+// Plans between two people go when the friendship goes.
+const dropPlans = (me, other) => [me + "_" + other, other + "_" + me].map(id => ({ op: "delete", path: ["plans", id] }));
 
 // otherName (optional) is kept on the block so the Blocked list can show who it is after the friendship is gone.
 export function planBlock({ me, other, otherName, now }) {
@@ -30,7 +32,8 @@ export function planBlock({ me, other, otherName, now }) {
   if (otherName) data.name = otherName;
   return { ops: [
     { op: "set", path: blockPath(me, other), data },
-    { op: "delete", path: pairPath(me, other) }
+    { op: "delete", path: pairPath(me, other) },
+    ...dropPlans(me, other)
   ] };
 }
 

@@ -308,7 +308,7 @@ test("Challenges podium still shows the crown after the shared podium refactor",
   await ctx.close();
 });
 
-test("Plan: one Edit plan button opens a sheet with the three actions; Add a day works; Back closes it", async () => {
+test("Plan: one Edit plan button opens a sheet with the four actions; Add a day works; Back closes it", async () => {
   const { page, ctx, errors } = await open();
   await tab(page, "plan");
   assert.equal(await page.locator('#view-days [data-act="open-plansheet"]').count(), 1);
@@ -316,7 +316,7 @@ test("Plan: one Edit plan button opens a sheet with the three actions; Add a day
   for (const s of ["Plan my training", "Add day", "Change split"]) assert.ok(!before.includes(s), s);
   await page.locator('#view-days [data-act="open-plansheet"]').click();
   await page.waitForSelector("#plansheet[open]");
-  assert.equal(await page.locator("#plansheet button[data-act]:not([data-act=sheet-close])").count(), 3);
+  assert.equal(await page.locator("#plansheet button[data-act]:not([data-act=sheet-close])").count(), 4);
   await page.goBack();
   await page.waitForTimeout(300);
   assert.equal(await page.locator("#plansheet[open]").count(), 0);

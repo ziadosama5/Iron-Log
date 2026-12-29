@@ -1,9 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stageKind, loadOf, barFor, PLATES, MAX_PLATES } from "../public/plates.js";
+import { stageKind, loadOf, barFor, PLATES, MAX_PLATES, RACK, cleanRack, useRack } from "../public/plates.js";
 import { ALL_EX } from "../public/exercise-library.js";
 
-const bb = w => loadOf(w, { kind: "barbell" });
+const bb = w => loadOf(w, { kind: "barbell", plates: PLATES });
+test("my bar and plates: no 25s until I say so, junk falls back, the choice drives every load", () => {
+  assert.deepEqual(RACK, { bar: 20, plates: [20, 15, 10, 5, 2.5, 1.25] }); assert.deepEqual(loadOf(100).plates, [20, 20]);
+  for (const v of [undefined, null, 3, {}, { bar: 7, plates: [] }, { plates: "x" }, { plates: [99] }]) assert.deepEqual(cleanRack(v), RACK);
+  try { useRack({ bar: 15, plates: [10, 25, 5] }); assert.deepEqual(loadOf(95).plates, [25, 10, 5]); assert.equal(barFor("Bench Press"), 15); assert.equal(barFor("EZ-Bar Curl"), 10); assert.equal(loadOf(17.5).rest, 2.5); }
+  finally { useRack(); }
+  assert.equal(barFor("Bench Press"), 20);
+});
 test("a barbell load is the bar plus the same plates on each side, heaviest first", () => {
   assert.deepEqual(bb(62.5).plates, [20, 1.25]);
   assert.deepEqual(bb(100).plates, [25, 15]);

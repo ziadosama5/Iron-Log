@@ -29,6 +29,8 @@ if (["1", "2"].includes(new URLSearchParams(location.search).get("bw"))) add("w-
 // ?bw=2 also: an older session from before the feature (no bw flag) of the same pull-up
 // ?bw=3: only an old pull-up session that was logged with the body weight typed in (80 kg), nothing flagged
 // ?kind=1: two days ago the person logged "Jump Squat" (a name the library did not know then) as a weighted lift, 10 kg x 12
+// ?now=1: a workout already open today (it survives a reload, unlike one started in the test)
+if (new URLSearchParams(location.search).get("now") === "1") add("w-" + day(0), { date: day(0), dayId: "d1", dayName: "Push", updated: T, entries: [{ ex: "Bench Press", sets: [S(60, 8, 5)] }, { ex: "Overhead Press", sets: [] }] });
 if (new URLSearchParams(location.search).get("kind") === "1") add("w-" + day(2), { date: day(2), dayId: "d1", dayName: "Push", updated: T, entries: [{ ex: "Jump Squat", bw: false, sets: [S(10, 12, 20)], done: true }] });
 if (new URLSearchParams(location.search).get("bw") === "3") add("w-" + day(4), { date: day(4), dayId: "d2", dayName: "Pull", updated: T, entries: [{ ex: "Pull-up", sets: [S(80, 5, 30), S(80, 5, 25), S(80, 5, 20)] }] });
 if (new URLSearchParams(location.search).get("bw") === "2") add("w-" + day(4), { date: day(4), dayId: "d2", dayName: "Pull", updated: T, entries: [{ ex: "Pull-up", sets: [S(0, 5, 30), S(0, 5, 25), S(0, 5, 20)] }] });
@@ -91,12 +93,13 @@ export const getDocs = ref => {
   if (Q.get("failat") === "items" && p.endsWith("/items") && !window.__itemsFailed) { window.__itemsFailed = true; return Promise.reject(new Error("boom")); }
   if (p === "challenges") return Promise.resolve({ docs: CHS.map(x => ({ id: x.id, ref: { path: "challenges/" + x.id }, data: () => x.doc })) });
   if (p.startsWith("challenges/") && p.endsWith("/progress")) { const cid = p.split("/")[1], pr = (CHS.find(x => x.id === cid) || { progress: {} }).progress; return Promise.resolve({ docs: Object.entries(pr).map(([u, v]) => ({ id: u, ref: { path: p + "/" + u }, data: () => v })) }); }
-  const list = p === "friendships" ? friendships.map((d, i) => ({ d, path: "friendships/" + d.users.join("_") })) : p === "blocks" ? blocksList.map(d => ({ d, path: "blocks/" + d.blocker + "_" + d.blocked })) : items.map(i => ({ d: i.data(), path: p + "/" + i.id }));
+  const list = p === "plans" ? plansFor(c).map(d => ({ d, path: "plans/" + d.from + "_" + d.to })) : p === "friendships" ? friendships.map((d, i) => ({ d, path: "friendships/" + d.users.join("_") })) : p === "blocks" ? blocksList.map(d => ({ d, path: "blocks/" + d.blocker + "_" + d.blocked })) : items.map(i => ({ d: i.data(), path: p + "/" + i.id }));
   return Promise.resolve({ docs: list.map(x => ({ ref: { path: x.path }, data: () => x.d })) });
 };
 export const writeBatch = () => { const ops = []; return { set: (r, d) => ops.push(() => { logc("set:" + r.path + ":" + JSON.stringify(d)); mem[r.path] = d; }), update: (r, d) => ops.push(() => { logc("update:" + r.path + ":" + JSON.stringify(d)); }, () => merge(mem[r.path] || (mem[r.path] = {}), d)), delete: r => ops.push(() => { logc("delete:" + r.path); delete mem[r.path]; }), commit: () => { ops.forEach(f => f()); return Promise.resolve(); } }; };
-export const query = c => c;
-export const where = () => ({});
+export const query = (c, ...w) => ({ ...c, w });
+export const where = (f, op, v) => ({ f, op, v });
+const plansFor = c => PLANS.filter(d => (c.w || []).every(x => x.op !== "==" || d[x.f] === x.v));   // sent and received are two queries
 const FR = new URLSearchParams(location.search).get("friends") === "1";
 const T0 = Date.now();
 const friendships = FR ? [
@@ -105,6 +108,8 @@ const friendships = FR ? [
   { users: ["u1", "u4"], requester: "u1", status: "pending", names: { u1: "ziad", u4: "mara" }, updated: T0 - 3e6 }
 ] : [];
 const blocksList = FR ? [{ blocker: "u1", blocked: "u5", updated: T0 - 2e6 }] : [];
+// ?plans=1: Zed sent me a plan (one exercise my gym may not have, one of Zed's own)
+const PLANS = Q.get("plans") === "1" ? [{ from: "u2", to: "u1", title: "Zed's strong start", note: "Start light. Add weight when all sets feel easy.", status: "sent", updated: T0 - 1e6, days: JSON.stringify([{ name: "Full Body A", focus: ["Quads", "Chest", "Back"], exercises: ["Squat", "Bench Press", "Barbell Row", "Zed special"], weekdays: [6] }, { name: "Full Body B", focus: ["Shoulders"], exercises: ["Deadlift", "Overhead Press", "Lat Pulldown"], weekdays: [2] }]) }] : [];
 const CH = new URLSearchParams(location.search).get("ch") === "1";
 const CHS = CH ? [
   { id: "c1", doc: { owner: "u2", members: ["u2", "u1", "u3"], joined: ["u2", "u1"], names: { u1: "ziad", u2: "zed", u3: "omar" }, start: day(3), weeks: 2, end: day(-10), updated: 1 }, progress: { u2: { days: 5, updated: 1 } } },
@@ -117,7 +122,7 @@ export const onSnapshot = (col, opts, cb) => {
     let docs;
     if (col.path === "challenges") docs = withId(CHS.map(x => x.doc), d => CHS.find(x => x.doc === d).id);
     else if (col.path.startsWith("challenges/") && col.path.endsWith("/progress")) { const cid = col.path.split("/")[1], p = (CHS.find(x => x.id === cid) || { progress: {} }).progress; docs = Object.entries(p).map(([u, v]) => ({ id: u, data: () => v })); }
-    else { const list = col.path === "friendships" ? friendships : col.path === "blocks" ? blocksList : []; docs = list.map(d => ({ data: () => d })); }
+    else { const list = col.path === "plans" ? plansFor(col) : col.path === "friendships" ? friendships : col.path === "blocks" ? blocksList : []; docs = list.map(d => ({ data: () => d })); }
     setTimeout(() => opts({ docs, metadata: { fromCache: false } }), 10); return () => {};
   }
   itemsCb = cb; setTimeout(() => cb({ docs: items, metadata: { fromCache: false, hasPendingWrites: false }, docChanges: () => [1] }), 10); return () => {};

@@ -25,7 +25,7 @@ test("planAccept, planRemove, planUnblock and planNameRefresh touch exactly one 
   const a = planAccept({ me: "u1", other: "u2", now: 3 });
   assert.deepEqual(paths(a), ["update friendships/u1_u2"]);
   assert.deepEqual(a.ops[0].data, { status: "accepted", updated: 3 });
-  assert.deepEqual(paths(planRemove({ me: "u1", other: "u2" })), ["delete friendships/u1_u2"]);
+  assert.deepEqual(paths(planRemove({ me: "u1", other: "u2" })), ["delete friendships/u1_u2", "delete plans/u1_u2", "delete plans/u2_u1"]);
   assert.deepEqual(paths(planUnblock({ me: "u1", other: "u2" })), ["delete blocks/u1_u2"]);
   const n = planNameRefresh({ me: "u2", other: "u1", myName: "zed2", now: 4 });
   assert.deepEqual(paths(n), ["update friendships/u1_u2"]);
@@ -34,7 +34,7 @@ test("planAccept, planRemove, planUnblock and planNameRefresh touch exactly one 
 
 test("planBlock sets the block first (with the person's name when known), then deletes the friendship", () => {
   const r = planBlock({ me: "u1", other: "u2", otherName: "zed", now: 5 });
-  assert.deepEqual(paths(r), ["set blocks/u1_u2", "delete friendships/u1_u2"]);
+  assert.deepEqual(paths(r), ["set blocks/u1_u2", "delete friendships/u1_u2", "delete plans/u1_u2", "delete plans/u2_u1"]);
   assert.deepEqual(r.ops[0].data, { blocker: "u1", blocked: "u2", name: "zed", updated: 5 });
   assert.deepEqual(planBlock({ me: "u1", other: "u2", now: 5 }).ops[0].data, { blocker: "u1", blocked: "u2", updated: 5 });
 });

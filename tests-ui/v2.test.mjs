@@ -98,6 +98,44 @@ describe("V2", { concurrency: 4 }, () => {
     await card.locator("button").click(); assert.equal(await card.count(), 0); await page.reload(); await page.waitForSelector(".fgo"); await page.waitForTimeout(600); assert.equal(await card.count(), 0);
     await page.click('[data-tab="me"]'); assert.ok(await page.locator("#apk-row").isVisible()); assert.deepEqual(errors, []); await ctx.close();
   });
+  const calls = p => p.evaluate(() => localStorage.getItem("__calls") || "");
+  for (const lang of ["en", "ar"]) test("a friend's plan: seen on Today, added to my days, marked used, and the banner goes: " + lang, async () => {
+    const { page, ctx, errors } = await open("plans=1&lang=" + lang, { w: 360, h: 640 });
+    await page.click(".spbanner"); await page.click('[data-act="sp-use"]'); assert.ok(!(await calls(page)).includes("setDoc:program"), "nothing changes before the choice");
+    await page.click('[data-act="sp-add"]'); await page.waitForTimeout(500); assert.equal(await page.locator(".fdaycard").count(), 4); await page.click('[data-tab="today"]'); await page.waitForTimeout(300); assert.equal(await page.locator(".spbanner:visible").count(), 0); await page.click('[data-tab="plan"]');
+    const c = await calls(page); assert.match(c, /setDoc:program/); assert.match(c, /update:plans\/u2_u1.*used/); assert.equal((await page.locator(".fdaycard .dayname").first().textContent()).length > 0, true); assert.deepEqual(errors, []); await ctx.close();
+  });
+  test("a friend's plan can replace my days, or be removed without touching them", async () => {
+    let o = await open("plans=1"); await o.page.click(".spbanner"); await o.page.click('[data-act="sp-use"]'); await o.page.click('[data-act="sp-replace"]'); await o.page.waitForTimeout(400); assert.equal(await o.page.locator(".fdaycard").count(), 2); assert.match(await o.page.locator(".fdaycard").first().textContent(), /Full Body A/); await o.ctx.close();
+    o = await open("plans=1"); await o.page.click(".spbanner"); await o.page.click('[data-act="sp-drop"]'); await o.page.waitForTimeout(300); const c = await calls(o.page); assert.match(c, /delete:plans\/u2_u1/); assert.ok(!c.includes("setDoc:program")); await o.ctx.close();
+  });
+  test("building a plan for a friend: answers, swap, remove, message, send", async () => {
+    const { page, ctx, errors } = await open(""); await page.click('[data-tab="plan"]'); await page.click('[data-act="open-plansheet"]'); await page.click('#plansheet [data-act="sp-new"]'); await page.click('[data-act="sp-pick"]');
+    await page.click('[data-k="daysPerWeek"][data-v="2"]'); await page.click('[data-k="gym"][data-v="home"]'); await page.click('[data-act="sp-build"]'); assert.equal(await page.locator(".spday").count(), 2);
+    const first = page.locator(".spday .exlist .t").first(), was = await first.textContent(), n = await page.locator(".spday .exlist li").count(); await page.locator('[data-act="sp-swap"]').first().click(); assert.notEqual(await first.textContent(), was);
+    await page.locator('[data-act="sp-rm-ex"]').first().click(); assert.equal(await page.locator(".spday .exlist li").count(), n - 1); await page.fill("#sp-title", "Zed <b>starts</b>"); await page.fill("#sp-note", "Go slow");
+    await page.click('[data-act="sp-send"]'); await page.waitForTimeout(400); const c = await calls(page); assert.match(c, /set:plans\/u1_u2:/); assert.match(c, /Zed <b>starts<\/b>/); assert.match(c, /Go slow/); assert.ok(!c.includes("setDoc:program"), "my own days stay as they are");
+    assert.ok(await page.locator(".fduel").isVisible()); assert.deepEqual(errors, []); await ctx.close();
+  });
+  test("my bar and plates change the drawing and are saved with the other settings", async () => {
+    const { page, ctx } = await open(""); await page.click('[data-tab="plan"]'); await page.click('#pills [data-view="gym"]'); assert.equal(await page.locator('.rackshow [data-side="r"].p20').count(), 2);
+    await page.click('[data-act="rack-plate"][data-v="25"]'); await page.click('[data-act="rack-bar"][data-v="10"]'); assert.equal(await page.locator('.rackshow [data-side="r"].p25').count(), 1);
+    assert.match(await calls(page), /setDoc:settings:.*seenBadges.*rack.*bar[^0-9]*10/); await ctx.close();
+  });
+  test("a reload with a sheet open during a workout leaves no extra Back step", async () => {
+    const { page, ctx, errors } = await open("now=1"); await page.click('[data-act="wk-resume"]'); await page.waitForTimeout(500); await page.click("#open-card .ex-name"); await page.waitForTimeout(300); assert.equal(await page.evaluate(() => !!history.state.exinfo), true);
+    await page.reload(); await page.waitForSelector(".tabbar", { state: "attached" }); await page.waitForTimeout(1300); assert.equal(await page.evaluate(() => !!(history.state && history.state.wk)), true); assert.equal(await wk(page), true, "the workout is still open");
+    await page.goBack(); await page.waitForTimeout(500); assert.equal(await wk(page), false); assert.ok(await page.locator(".ftoday").isVisible()); assert.deepEqual(errors, []); await ctx.close();
+  });
+  test("a bodyweight workout ends on reps, not on 0 kg", async () => {
+    const { page, ctx, errors } = await open(""); await page.click('[data-act="start-free"]'); await page.waitForTimeout(400); await page.locator('.fadds button').first().click(); await page.fill("#ex-search", "Push-up"); await page.waitForTimeout(300); await page.locator("#ex-results button").first().click(); await page.waitForTimeout(500);
+    for (let i = 0; i < 3; i++) { await page.locator('#openset input[data-f="r"]').fill("12"); await log(page); await page.waitForTimeout(250); } await page.locator('[data-act="done-ex"]').first().click(); await page.waitForTimeout(1500);
+    assert.equal((await page.locator(".fbig").textContent()).trim(), "36reps with your own body"); assert.deepEqual(errors, []); await ctx.close();
+  });
+  test("the chalkboard tip is readable in light and dark", async () => {
+    for (const theme of ["light", "dark"]) { const { page, ctx } = await open("theme=" + theme); await page.click('[data-tab="progress"]'); await page.click('#pills [data-view="coach"]'); await page.waitForTimeout(300);
+      const c = await page.evaluate(() => [...document.querySelectorAll(".fcoach h3+.insight b")].map(b => getComputedStyle(b).color)); assert.ok(c.length > 0); assert.ok(c.every(x => x === "rgb(255, 255, 255)"), theme + c); await ctx.close(); }
+  });
   test("two quick taps save two sets while the bar is still moving", async () => {
     const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(500);
     await page.evaluate(() => { document.querySelector('[data-act="add-set"]').click(); document.querySelector('[data-act="add-set"]').click(); }); await page.waitForTimeout(400);
