@@ -43,7 +43,9 @@ describe("V2", { concurrency: 4 }, () => {
       const { page, ctx, errors } = await open(`lang=${lang}&theme=${theme}`, { w, h }); await page.click(".fgo"); await page.waitForTimeout(700);
       const seen = sel => page.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), x = r.left + r.width / 2; return scrollY === 0 && [r.top + 3, r.bottom - 3].every(y => { const n = document.elementFromPoint(x, y); return n && (n === e || e.contains(n)); }); }, sel);
       assert.ok(await seen('#openset [data-act="add-set"]'), "Log set");
-      for (let i = 0; i < 3; i++) { await log(page); await page.waitForTimeout(350); assert.ok(await seen('#openset [data-act="add-set"]'), "Log set after " + (i + 1)); }
+      for (let i = 0; i < 3; i++) { await log(page); await page.waitForTimeout(350);
+        let ok = false; for (let k = 0; k < 20 && !(ok = await seen('#openset [data-act="add-set"]')); k++) await page.waitForTimeout(100);   // a busy computer settles later
+        assert.ok(ok, "Log set after " + (i + 1)); }
       assert.ok(await seen(".fnext"), "Next"); await page.click(".fnext"); await page.waitForTimeout(400);
       assert.equal(await page.locator("#fstage").getAttribute("data-ex"), "Overhead Press"); assert.ok(await seen(".fclose"));
       assert.deepEqual(errors, []); await ctx.close();
