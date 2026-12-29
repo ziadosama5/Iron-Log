@@ -12,6 +12,7 @@
 <title>Iron Log</title>
 <link rel="icon" type="image/svg+xml" href="/logo-mark.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<script>/* the files are linked relative to the root, so /v2/ would not find them */if(location.pathname==="/v2/")location.replace("/v2"+location.search+location.hash);</script>
 <script>/* apply the saved look (carbon / bloom; anything else = classic) before the page draws */try{var k=location.pathname==="/v2"?"forge":localStorage.getItem("ironlog.look");if(k==="carbon"||k==="bloom"||(k==="forge"&&location.pathname==="/v2")){document.documentElement.dataset.look=k;document.write('<link rel="stylesheet" id="look-css" href="/looks-'+k+'.css">');}}catch(e){}</script>
 <script>/* apply the saved theme before the page draws */try{var t=localStorage.getItem("ironlog.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>/* language + direction before the page draws */try{var l=localStorage.getItem("ironlog.lang");if(l!=="ar"&&l!=="en")l=/^ar/i.test(navigator.language||"")?"ar":"en";document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";}catch(e){}</script>

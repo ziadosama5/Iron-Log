@@ -47,6 +47,10 @@ describe("V2", { concurrency: 4 }, () => {
       assert.equal(await page.locator("#fstage").getAttribute("data-ex"), "Overhead Press"); assert.ok(await seen(".fclose"));
       assert.deepEqual(errors, []); await ctx.close();
     });
+  test("/v2/ with a trailing slash opens V2 too", async () => {
+    const { page, ctx, errors } = await open("", { at: "/v2/" });
+    assert.equal(new URL(page.url()).pathname, "/v2"); assert.ok(await page.locator(".fgo").isVisible()); assert.deepEqual(errors, []); await ctx.close();
+  });
   test("two quick taps save two sets while the bar is still moving", async () => {
     const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(500);
     await page.evaluate(() => { document.querySelector('[data-act="add-set"]').click(); document.querySelector('[data-act="add-set"]').click(); }); await page.waitForTimeout(400);

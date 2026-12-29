@@ -8,13 +8,6 @@
       "firebase.json",
       "**/.*"
     ],
-    "redirects": [
-      {
-        "source": "/v2/",
-        "destination": "/v2",
-        "type": 302
-      }
-    ],
     "rewrites": [
       {
         "source": "/v2",
