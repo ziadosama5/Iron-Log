@@ -31,6 +31,7 @@ html:root[data-look="forge"]{
   & body{background:var(--bg);background-attachment:scroll;
     background-image:radial-gradient(circle at 12px 18px,var(--fleck) 1.3px,transparent 1.8px),radial-gradient(circle at 61px 47px,var(--fleck) 1px,transparent 1.5px),radial-gradient(circle at 37px 83px,var(--fleck) 1.6px,transparent 2.1px),radial-gradient(circle at 88px 9px,var(--fleck) .9px,transparent 1.4px),radial-gradient(circle at 70px 120px,var(--fleck2) 1.3px,transparent 1.8px);
     background-size:97px 101px,83px 89px,113px 107px,131px 127px,173px 181px}
+  & body::before{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
   & header{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
   & .brand{font:800 26px/1 var(--f-display);letter-spacing:0}
   & .card,& .restbar,& .tabbar,& dialog.sheet{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -102,7 +103,7 @@ html:root[data-look="forge"]{
 
   /* a workout: full screen, everything for one set above the fold */
   & .wk-open header,& .wk-open .tabbar,& .wk-open .pills{display:none}
-  & .wk-open main{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  & .wk-open main{padding-top:6px;padding-bottom:88px}   /* the page itself already leaves room for the notch and the gesture line */
   & .fshell{display:flex;flex-direction:column;gap:8px;min-width:0}
   & .ftop{display:flex;align-items:center;gap:8px}
   & .fclose{appearance:none;border:0;background:var(--surface);color:var(--fg);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer}
@@ -125,8 +126,8 @@ html:root[data-look="forge"]{
   & .fsay .advice{white-space:normal;font-size:14px;line-height:18px;max-height:36px}
   & .fsay .advice-why{display:none}
   & .fsay .prev b{font:inherit;color:var(--fg)}
-  & .fstagebox{position:relative;height:clamp(84px,calc(100dvh - 566px),216px);display:flex;flex-direction:column;align-items:center;min-width:0}
-  & .fcard2.is-met .fstagebox{height:clamp(66px,calc(100dvh - 634px),216px)}
+  & .fstagebox{position:relative;height:clamp(84px,calc(100dvh - var(--sat) - var(--sab) - 566px),216px);display:flex;flex-direction:column;align-items:center;min-width:0}
+  & .fcard2.is-met .fstagebox{height:clamp(66px,calc(100dvh - var(--sat) - var(--sab) - 634px),216px)}
   & .fdraw{flex:1;min-height:0;width:100%}
   & .fstage{width:100%;height:100%;display:block;overflow:visible;direction:ltr;font-family:var(--f-display)}
   & .fshaft{stroke:#a4abb2}
@@ -157,8 +158,8 @@ html:root[data-look="forge"]{
   & .btn[data-act="add-set"][data-rest]::after{content:attr(data-rest);margin-inline-start:12px;font-variant-numeric:tabular-nums}
   & .btn[data-act="add-set"].restgo{animation:fpulse 1s ease-in-out 6 alternate}
   & .fmore{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-  & .wk-open .restbar{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
-  & .wk-open .toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
+  & .wk-open .restbar{bottom:calc(8px + var(--sab))}
+  & .wk-open .toast{top:calc(10px + var(--sat));bottom:auto}
   & .restbar{border-radius:16px;background:var(--bar);color:#fff}
   & .restbar .rb-label{color:var(--bar-ink)}
   & .restbar .rb-clock{font-size:28px;font-weight:900;color:#fff}

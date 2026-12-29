@@ -30,6 +30,14 @@ test("the Android app is offered on Android websites only, and the card once", (
   assert.deepEqual(apkOffer({ ua: D, native: false, closed: false }), { link: true, card: false });
   assert.deepEqual(apkOffer({ ua: undefined, native: false, closed: false }), { link: true, card: false });
 });
+test("the Android app may read version.json (another address, so the site must allow it), and it offers a real newer version", async () => {
+  const fs = await import("node:fs"), read = f => JSON.parse(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"));
+  const h = Object.fromEntries((read("firebase.json").hosting.headers.find(x => x.source === "/version.json") || { headers: [] }).headers.map(x => [x.key, x.value]));
+  assert.equal(h["Access-Control-Allow-Origin"], "*"); assert.equal(h["Cache-Control"], "no-cache");
+  const v = read("public/version.json"); assert.equal(v.version, APP_VERSION); assert.deepEqual(newerVersion(APP_VERSION - 1, v), v);
+  const g = fs.readFileSync(new URL("../capacitor/android/app/build.gradle", import.meta.url), "utf8"); assert.ok(g.includes("versionCode " + APP_VERSION) && g.includes(`versionName "${APP_VERSION}"`));
+});
+
 test("APP_VERSION is a positive whole number", () => {
   assert.ok(Number.isInteger(APP_VERSION) && APP_VERSION >= 3);
 });

@@ -12,6 +12,12 @@ export function installBackButton(win = globalThis) {
   return true;
 }
 
+// The clock and battery: white on a dark page, black on a light one. Older app versions have no IronBars: nothing happens.
+export function syncNativeBars(dark, win = globalThis) {
+  if (!isNative(win) || typeof win.IronBars?.setDark !== "function") return false;
+  try { win.IronBars.setDark(!!dark); return true; } catch { return false; }
+}
+
 // Google sign-in: the WebView cannot run the popup, so the plugin shows the native account chooser and returns the
 // Google tokens; the page hands them to the web SDK (skipNativeAuth), so the person gets the same uid as on the website.
 export function credentialFrom(result) {

@@ -16,6 +16,13 @@ test("backAction goes back while the page has history and exits at the root", ()
   assert.equal(backAction({}), "exit");
 });
 
+test("syncNativeBars tells the app light or dark, and is harmless on the website and in older app versions", async () => {
+  const { syncNativeBars } = await import("../public/app-bridge.js"), Capacitor = { isNativePlatform: () => true }, got = [];
+  assert.equal(syncNativeBars(true, {}), false); assert.equal(syncNativeBars(true, { Capacitor }), false);
+  assert.equal(syncNativeBars(true, { Capacitor, IronBars: { setDark: v => got.push(v) } }), true); syncNativeBars(undefined, { Capacitor, IronBars: { setDark: v => got.push(v) } });
+  assert.deepEqual(got, [true, false]); assert.equal(syncNativeBars(true, { Capacitor, IronBars: { setDark() { throw 1; } } }), false);
+});
+
 test("installBackButton does nothing on the website", () => {
   assert.equal(installBackButton({}), false);
 });

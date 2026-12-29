@@ -20,7 +20,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&family=Manrope:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="/looks.css">
+<script>/* the Android app draws behind the clock, the notch and the gesture line, and tells the page how much room they take (CSS px: top,right,bottom,left) */try{if(window.IronBars)IronBars.insets().split(",").forEach(function(v,i){document.documentElement.style.setProperty("--sa"+"trbl"[i],(parseFloat(v)||0)+"px");});}catch(e){}</script>
 <style>
+/* room taken by the clock, notch and gesture line; the Android app sets its own values */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);scroll-padding-top:var(--sat)}
 /* "Clean plate": phone-first single column, soft white cards on a light steel background (navy/slate in dark), plate-blue accent, bottom tab bar */
 :root{
   --bg:#f3f5f9; --surface:#ffffff; --sunk:#eef2f8; --line:#e3e8ef;
@@ -49,7 +52,7 @@
   --bg-grad:linear-gradient(165deg,color-mix(in srgb,var(--accent) 14%,#0c0d10) 0%,color-mix(in srgb,var(--accent) 5%,#0c0d10) 55%,color-mix(in srgb,var(--accent) 10%,#0c0d10) 100%);
   --hero:#262a35; --bar:#232731; --bar-ink:#8f95a3; --pop:0 10px 28px rgb(0 0 0 / .5)}
 
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{padding-top:var(--sat);padding-bottom:var(--sab)}
 [hidden]{display:none!important}
 html{touch-action:pan-x pan-y;overscroll-behavior-y:contain;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,[data-act],.pill,.chip,.tile,.exchip,.tabbar,.hero,select,summary,label.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -57,10 +60,10 @@ button,.pill,.chip,.tile,.exchip,.tabbar,.hero,.week,.seg,.pills,.bigstep,.stepp
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 img{max-width:100%}
 *{box-sizing:border-box}
-body{background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--fg);font:15px/1.5 var(--f-body);margin:0;min-height:100vh}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+body{background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--fg);font:15px/1.5 var(--f-body);margin:0;min-height:calc(100vh - var(--sat) - var(--sab))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--sat);z-index:10;background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar))}
+header{position:sticky;top:var(--sat);z-index:5;background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
 .brand{font:700 22px/1 var(--f-display);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
 .plate{width:22px;height:22px;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 6px var(--accent),inset 0 0 0 8px var(--surface)}
@@ -80,8 +83,8 @@ details[open] summary{margin-bottom:10px}
 .bars .fill.low{background:var(--danger)} .bars .fill.ok{background:var(--good)}
 .bars .zone{position:absolute;top:0;bottom:0;border-left:1px dashed var(--muted);border-right:1px dashed var(--muted)}
 .ai{white-space:pre-wrap;font-size:14px;line-height:1.6}
-main{padding-block:18px calc(var(--tabbar) + 24px + env(safe-area-inset-bottom,0px))}
-.tabbar{position:fixed;inset-inline:max(12px,env(safe-area-inset-left,0px));margin-inline:auto;max-width:616px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:14;display:flex;justify-content:space-around;align-items:stretch;background:var(--bar);border-radius:26px;box-shadow:var(--pop);height:64px;padding:0 6px}
+main{padding-block:18px calc(var(--tabbar) + 24px + var(--sab))}
+.tabbar{position:fixed;inset-inline:max(12px,var(--sal));margin-inline:auto;max-width:616px;bottom:calc(10px + var(--sab));z-index:14;display:flex;justify-content:space-around;align-items:stretch;background:var(--bar);border-radius:26px;box-shadow:var(--pop);height:64px;padding:0 6px}
 .tabbar button{appearance:none;border:0;background:none;color:var(--bar-ink);flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 12px/1 var(--f-body);cursor:pointer}
 .tabbar svg{width:24px;height:24px}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -357,7 +360,7 @@ td.r,th.r{text-align:end}
 button.chip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 13px/1.2 var(--f-body);padding:7px 14px;min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
 button.chip.add::before{content:"+ ";color:var(--accent);font-weight:600}
 button.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.toast{inset:auto;margin:0;border:0;position:fixed;left:50%;bottom:calc(var(--tabbar) + 12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+.toast{inset:auto;margin:0;border:0;position:fixed;left:50%;bottom:calc(var(--tabbar) + 12px + var(--sab));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 .notice{font-size:13px;color:var(--muted);background:var(--sunk);border-radius:12px;padding:10px 12px}
 .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);flex-wrap:wrap}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}
@@ -414,7 +417,7 @@ button.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--acc
 .brand svg{width:30px;height:30px;flex:none;border-radius:8px}
 .mark{color:var(--fill-ink,#141517)} .mk-bg{fill:var(--fill,#f2bd1d)} .mark-big{width:84px;height:84px} #boot{display:none}
 /* rest timer bar, pinned to the bottom on every tab */
-.restbar{position:fixed;left:0;right:0;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px));z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgb(0 0 0 / .08);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.restbar{position:fixed;left:0;right:0;bottom:calc(var(--tabbar) + var(--sab));z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgb(0 0 0 / .08);padding:10px max(16px,var(--sar)) 10px max(16px,var(--sal))}
 .restbar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px}
 .restbar .rb-label{flex:1 1 auto;min-width:0;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .restbar .rb-clock{font-size:24px;font-weight:600;min-width:4.2ch;text-align:end}
@@ -422,10 +425,10 @@ button.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--acc
 .restbar.go{background:var(--accent);border-top-color:var(--accent)}
 .restbar.go .rb-label,.restbar.go .rb-clock{color:var(--accent-ink)}
 .restbar.go .btn{background:transparent;border-color:var(--accent-ink);color:var(--accent-ink)}
-body.has-restbar main{padding-bottom:calc(var(--tabbar) + 96px + env(safe-area-inset-bottom,0px))}
-body.has-restbar .toast{bottom:calc(var(--tabbar) + 84px + env(safe-area-inset-bottom,0px))}
+body.has-restbar main{padding-bottom:calc(var(--tabbar) + 96px + var(--sab))}
+body.has-restbar .toast{bottom:calc(var(--tabbar) + 84px + var(--sab))}
 /* exercise info bottom sheet */
-dialog.sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:640px;max-height:85vh;overflow:auto;border:0;border-radius:16px 16px 0 0;background:var(--surface);color:var(--fg);box-shadow:0 -8px 32px rgb(0 0 0 / .2);padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+dialog.sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:640px;max-height:85vh;overflow:auto;border:0;border-radius:16px 16px 0 0;background:var(--surface);color:var(--fg);box-shadow:0 -8px 32px rgb(0 0 0 / .2);padding:16px max(16px,var(--sar)) calc(16px + var(--sab)) max(16px,var(--sal))}
 dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
 .sheet-head{display:flex;align-items:flex-start;gap:8px}
 .sheet-head h2{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;padding-top:4px}
@@ -600,6 +603,8 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       <div id="profile-dyn" class="dyn"></div>
       <div id="me-account" class="dyn">
         <div class="card"><h3>About and account</h3>
+          <button class="more-row" id="update-row" data-act="update-check"><span class="stack" style="gap:4px"><span>Check for updates</span><span class="prev" id="update-line" role="status"></span></span><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="btn primary" id="update-get" data-act="update-open" hidden></button>
           <a class="more-row" id="apk-row" href="/app.html" target="_blank" rel="noopener" hidden>Get the Android app<svg aria-hidden="true"><use href="#i-chev"/></svg></a>
           <a class="more-row" href="/privacy.html" target="_blank" rel="noopener">Privacy Policy<svg aria-hidden="true"><use href="#i-chev"/></svg></a>
           <a class="more-row" href="/terms.html" target="_blank" rel="noopener">Terms<svg aria-hidden="true"><use href="#i-chev"/></svg></a>
@@ -667,7 +672,7 @@ import { cleanDigits, canonicalBarcode, productUrl, normalizeProduct } from "./b
 import { FOODS, searchFoods, portionTotals, mealTotals, mealNumbers, asEntry, makeMyFood, keepOtherServings, recentFoods } from "./food-table.js";
 import { badges, xpSummary, goalProgress, trainingStreak, foodStreak, prEvents } from "./achievements.js";
 import { APP_VERSION, apkOffer, newerVersion, shouldCheck } from "./app-update.js";
-import { installBackButton, isNative, nativeGoogleCredential, nativeSignOut } from "./app-bridge.js";
+import { installBackButton, isNative, nativeGoogleCredential, nativeSignOut, syncNativeBars } from "./app-bridge.js";
 installBackButton();
 if(isNative()) { const r=document.getElementById("pics-row"); if(r) r.style.display="none"; } // every picture is already inside the app
 import { weeklyCounts, weightSeries, weightChange, caloriesWeek, topLifts, prsThisMonth, yearActivity, cacheKey } from "./overview.js";
@@ -3430,7 +3435,7 @@ function syncMe(){
   root.querySelectorAll("[data-act=demo-size-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===demoPref()));
   const box=$("#accent-swatches"); if(box&&!box.children.length) drawSwatches();
   if(V2&&state.authed){ const s=currentSummary(), p=state.share.profile, u=store.user; $("#me-card").innerHTML=screenHtml("me.root",{level:s.level,title:nameOf("level",s.title),name:(p&&p.displayName)||(u&&u.displayName)||t("You"),username:p?p.username:"",workouts:s.workoutsTotal,badges:s.badges,weeks:s.streakWeeks},()=>""); }
-  $("#apk-row").hidden=!apkOfferNow().link;
+  $("#apk-row").hidden=!apkOfferNow().link; drawUpdateRow();
   drawLooks(); drawPics(); picsMsg({type:"demo-status",urls:picsUrls()});
 }
 /* ---------- THEME ---------- */
@@ -3440,9 +3445,12 @@ function applyTheme(setting){
   try{ localStorage.setItem("ironlog.theme",setting); }catch(e){}
   const a=themeAttr(setting);
   if(a) document.documentElement.dataset.theme=a; else delete document.documentElement.dataset.theme;
-  const m=document.querySelector('meta[name="theme-color"]');
-  applyAccent(currentAccent(),false);
-  if(m) m.content=getComputedStyle(document.documentElement).getPropertyValue("--surface").trim()||"#ffffff";
+  applyAccent(currentAccent(),false); syncChrome();
+}
+// The strip behind the clock has the colour of the page under it, and the clock's own colour follows light or dark.
+function syncChrome(){
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=getComputedStyle(document.documentElement).getPropertyValue(V2?"--bg":"--surface").trim()||"#ffffff";
+  if(booted) syncNativeBars(isDarkNow());   // the launch screen is yellow in both themes: dark icons until it goes
 }
 /* ---------- ACCENT ---------- */
 // One chosen colour -> accent, text-on-accent and soft tint for light and dark (theme-tools.js). The result for both modes is
@@ -3487,9 +3495,7 @@ function applyLook(look,opts){
   if(look==="classic") delete document.documentElement.dataset.look; else document.documentElement.dataset.look=look;
   if(accent) applyAccent(accent);
   else applyAccent(currentAccent(),false);
-  const m=document.querySelector('meta[name="theme-color"]');
-  if(m) m.content=getComputedStyle(document.documentElement).getPropertyValue("--surface").trim()||"#ffffff";
-  drawSwatches(); drawLooks();
+  syncChrome(); drawSwatches(); drawLooks();
   if(look!==prev) activateLayout(look);
 }
 const LOOK_NAME={classic:"Classic",carbon:"Carbon",bloom:"Bloom"};
@@ -3583,12 +3589,35 @@ async function checkAppUpdate(){
   try{ const old=newerVersion(APP_VERSION,JSON.parse(localStorage.getItem("ironlog.updateFound")||"null")); if(old){ state.appUpdate=old; renderLog(); } }catch(e){}
   let last=null; try{ last=Number(localStorage.getItem("ironlog.updateCheck")); }catch(e){}
   if(!shouldCheck(last,Date.now())) return;
+  try{ if(await askVersion()) renderLog(); }catch(e){}
+}
+// Asks the website for the newest version of the Android app; throws when it cannot be read.
+async function askVersion(){
+  const r=await withTimeout(fetch("https://gym-logger-85d4c.web.app/version.json",{cache:"no-store"}),8000), v=await r.json();
+  if(!v||!Number.isInteger(v.version)) throw new Error("version.json");
+  const u=newerVersion(APP_VERSION,v);
+  try{ localStorage.setItem("ironlog.updateCheck",String(Date.now())); if(u) localStorage.setItem("ironlog.updateFound",JSON.stringify(u)); }catch(e){}
+  if(u) state.appUpdate=u; drawUpdateRow(); return u;
+}
+// Me > Check for updates. In the Android app: is there a newer APK to download? On the website: fetch the new files now (the page then reloads itself).
+let updatePhase="";   // "" | checking | newest | failed | loading
+function drawUpdateRow(phase){
+  if(phase!==undefined) updatePhase=phase; const row=$("#update-row"); if(!row) return;
+  const u=isApp()?state.appUpdate:null, line={checking:t("Checking…"),newest:t("You have the newest version"),failed:t("Couldn't check. Connect to the internet and try again."),loading:t("Updating…")}[updatePhase];
+  $("#update-line").textContent=updatePhase!=="checking"&&u?t("New version available"):line||(isApp()?t("Version {n}",{n:APP_VERSION}):"");
+  row.setAttribute("aria-busy",String(updatePhase==="checking")); const get=$("#update-get"); get.hidden=!u; get.textContent=u?t("Download version {n}",{n:u.version}):"";
+}
+async function checkUpdatesNow(){
+  if(updatePhase==="checking"||updatePhase==="loading") return; drawUpdateRow("checking");
   try{
-    const r=await withTimeout(fetch("https://gym-logger-85d4c.web.app/version.json",{cache:"no-store"}),8000);
-    const u=newerVersion(APP_VERSION,await r.json());
-    try{ localStorage.setItem("ironlog.updateCheck",String(Date.now())); }catch(e){}
-    if(u){ state.appUpdate=u; try{ localStorage.setItem("ironlog.updateFound",JSON.stringify(u)); }catch(e){} renderLog(); }
-  }catch(e){}
+    if(!navigator.onLine) throw new Error("offline");
+    if(isApp()){ drawUpdateRow(await askVersion()?"":"newest"); return; }
+    const reg="serviceWorker" in navigator?await withTimeout(navigator.serviceWorker.getRegistration(),8000):null;
+    if(!reg){ location.reload(); return; }   // nothing is kept on this device: a reload is the newest version
+    await withTimeout(reg.update(),15000);
+    const w=reg.installing||reg.waiting; if(!w){ drawUpdateRow("newest"); return; }
+    drawUpdateRow("loading"); w.addEventListener("statechange",()=>{ if(w.state==="redundant") drawUpdateRow("failed"); else if(w.state==="activated") drawUpdateRow("newest"); });
+  }catch(e){ drawUpdateRow("failed"); }
 }
 function lookHintHtml(){
   if(savedLook()||lookHintSeen()||state.serverSynced!==true||(!state.days.length&&!state.workouts.length)) return "";
@@ -3603,7 +3632,7 @@ function drawLooks(){
 document.addEventListener("input",e=>{ if(e.target.id==="accent-custom"){ applyAccent(e.target.value); const c=e.target.closest(".swatch"); document.querySelectorAll("#accent-swatches .swatch").forEach(b=>b.setAttribute("aria-pressed",b===c)); } });
 document.addEventListener("input",e=>{ if(e.target.id==="ex-search"){ const S=exSearchState(); S.q=e.target.value; S.n=8; S.other=false; const box=$("#ex-results"); if(box) box.innerHTML=exResultsHtml(); } });
 document.addEventListener("input",e=>{ if(e.target.id==="find-q") state.friends.q=e.target.value; if(state.journey&&e.target.id==="jr-height") state.journey.about.height=e.target.value; if(state.journey&&e.target.id==="jr-year") state.journey.about.birthYear=e.target.value; });
-try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyAccent(currentAccent(),false)); }catch(e){}
+try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ applyAccent(currentAccent(),false); syncChrome(); }); }catch(e){}
 
 /* ---------- LANGUAGE ---------- */
 // English / Arabic. Plain labels are swapped by trDom (also for everything drawn later, via the observer below);
@@ -3719,7 +3748,7 @@ function render(){
 }
 // The launch screen (a barbell that bends into the tick) goes as soon as there is something to show, but not in the middle of the bend.
 let booted=false;
-function bootDone(){ if(booted) return; booted=true; const b=$("#boot"); if(!b) return; setTimeout(()=>{ b.classList.add("out"); setTimeout(()=>b.remove(),260); },V2?Math.max(0,700-performance.now()):0); }
+function bootDone(){ if(booted) return; booted=true; const b=$("#boot"); if(!b) return; setTimeout(()=>{ b.classList.add("out"); syncNativeBars(isDarkNow()); setTimeout(()=>b.remove(),260); },V2?Math.max(0,700-performance.now()):0); }
 let tabEntry=false;   // one history entry is pushed when leaving Today, so Back returns to Today
 // After a reload: an open workout or tab keeps its history step; the step of a sheet that is no longer open is walked back over.
 (function resumeHistory(){
@@ -3914,6 +3943,7 @@ document.addEventListener("click",e=>{
     case "lp-choose": if(state.lookPick&&state.lookPick.sel) finishLookPick(state.lookPick.sel); break;
     case "lp-classic": finishLookPick("classic"); break;
     case "look-hint-open": openLookPicker(true); break;
+    case "update-check": checkUpdatesNow(); break;
     case "update-open": if(state.appUpdate) window.open(state.appUpdate.url,"_blank","noopener"); break;
     case "apk-close": try{ localStorage.setItem("ironlog.apkHint","1"); }catch(e){} renderLog(); break;
     case "update-close": if(state.appUpdate){ try{ localStorage.setItem("ironlog.updateSeen",String(state.appUpdate.version)); }catch(e){} } renderLog(); break;

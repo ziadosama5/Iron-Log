@@ -134,6 +134,39 @@ describe("V2", { concurrency: 4 }, () => {
     for (let i = 0; i < 3; i++) { await page.locator('#openset input[data-f="r"]').fill("12"); await log(page); await page.waitForTimeout(250); } await page.locator('[data-act="done-ex"]').first().click(); await page.waitForTimeout(1500);
     assert.equal((await page.locator(".fbig").textContent()).trim(), "36reps with your own body"); assert.deepEqual(errors, []); await ctx.close();
   });
+  // What the Android app does: it says how much room the clock, notch and gesture line take before the page draws.
+  const NOTCH = 'window.IronBars={insets:()=>"44,0,24,0",setDark:v=>(window.__dark=v)};window.Capacitor={isNativePlatform:()=>true}';
+  for (const [w, h] of [[360, 688], [390, 852]]) test("full screen with a notch: nothing sits under the clock or the gesture line " + w, async () => {
+    const { page, ctx, errors } = await open("now=1&theme=dark", { w, h, init: NOTCH });
+    const top = s => page.evaluate(q => document.querySelector(q).getBoundingClientRect().top, s), gap = s => page.evaluate(q => innerHeight - document.querySelector(q).getBoundingClientRect().bottom, s);
+    assert.equal(await page.evaluate(() => window.__dark), true, "white clock on the dark page"); assert.equal(await top("header"), 44); assert.ok(await gap(".tabbar") >= 24);
+    const strip = () => page.evaluate(() => { const s = getComputedStyle(document.body, "::before"); return [s.height, s.backgroundColor === getComputedStyle(document.querySelector("header")).backgroundColor]; });
+    assert.deepEqual(await strip(), ["44px", true]); await page.evaluate(() => window.scrollTo(0, 500)); await page.waitForTimeout(100); assert.equal(await top("header"), 44, "stays under the clock while scrolling");
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.click('[data-act="wk-resume"]'); await page.waitForTimeout(500);
+    const t = await top(".ftop"); assert.ok(t >= 44 && t <= 60, "one gap, not two: " + t); assert.ok(await gap('#openset [data-act="add-set"]') >= 24, "Log set above the gesture line without scrolling");
+    await page.click("#open-card .ex-name"); await page.waitForTimeout(500); assert.ok(await top("#exinfo") >= 44); assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#exinfo")).paddingBottom)) >= 24);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  const app = (version, url = "https://example.test/get") => ({ init: 'window.Capacitor={isNativePlatform:()=>true};localStorage.setItem("ironlog.updateCheck",String(Date.now()));window.open=u=>(window.__opened=u)', version: async r => version === null ? r.abort() : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ version, url }) }) });
+  for (const [name, v, line, button] of [["a newer version can be downloaded", 99, /New version available/, "Download version 99"], ["already the newest", 1, /You have the newest version/, null], ["no connection to the site", null, /Couldn't check/, null]])
+    test("Check for updates in the app: " + name, async () => {
+      const a = app(v), { page, ctx, errors } = await open("", { init: a.init }); await ctx.route("https://gym-logger-85d4c.web.app/version.json", a.version);
+      await page.click('[data-tab="me"]'); assert.match(await page.locator("#update-line").textContent(), /^Version \d+$/); await page.click("#update-row"); await page.waitForFunction(() => document.querySelector("#update-row").getAttribute("aria-busy") === "false");
+      assert.match(await page.locator("#update-line").textContent(), line); assert.equal(await page.locator("#update-get").isVisible(), !!button);
+      if (button) { assert.equal(await page.locator("#update-get").textContent(), button); assert.ok((await page.locator("#update-get").boundingBox()).height >= 44); await page.click("#update-get"); assert.equal(await page.evaluate(() => window.__opened), "https://example.test/get");
+        await page.click('[data-tab="today"]'); await page.click('[data-tab="me"]'); assert.ok(await page.locator("#update-get").isVisible(), "still offered later"); }
+      assert.deepEqual(errors, []); await ctx.close();
+    });
+  test("Check for updates on the website: newest, updating, offline", async () => {
+    const sw = found => 'Object.defineProperty(navigator.serviceWorker,"getRegistration",{value:async()=>({installing:null,waiting:null,async update(){' + (found ? 'this.installing={state:"installing",addEventListener(){}}' : "") + '}})})';
+    for (const [found, want] of [[false, "You have the newest version"], [true, "Updating…"]]) { const { page, ctx, errors } = await open("", { init: sw(found) }); await page.click('[data-tab="me"]'); assert.equal(await page.locator("#update-line").textContent(), ""); await page.click("#update-row"); await page.waitForTimeout(400);
+      assert.equal(await page.locator("#update-line").textContent(), want); assert.equal(await page.locator("#update-get").isVisible(), false);
+      if (!found) { await ctx.setOffline(true); await page.click("#update-row"); await page.waitForTimeout(300); assert.match(await page.locator("#update-line").textContent(), /Couldn't check/); } assert.deepEqual(errors, []); await ctx.close(); }
+  });
+  test("the strip behind the clock follows the theme on the website too", async () => {
+    const { page, ctx } = await open("theme=light"); const same = () => page.evaluate(() => document.querySelector('meta[name="theme-color"]').content === getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+    assert.equal(await same(), true); await page.click('[data-tab="me"]'); await page.locator('[data-act="theme-set"][data-v="dark"]').evaluate(b => b.click()); await page.waitForTimeout(200); assert.equal(await same(), true); await ctx.close();
+  });
   test("the chalkboard tip is readable in light and dark", async () => {
     for (const theme of ["light", "dark"]) { const { page, ctx } = await open("theme=" + theme); await page.click('[data-tab="progress"]'); await page.click('#pills [data-view="coach"]'); await page.waitForTimeout(300);
       const c = await page.evaluate(() => [...document.querySelectorAll(".fcoach h3+.insight b")].map(b => getComputedStyle(b).color)); assert.ok(c.length > 0); assert.ok(c.every(x => x === "rgb(255, 255, 255)"), theme + c); await ctx.close(); }

@@ -2,7 +2,7 @@
    <style>, so every selector carries :root[data-look="carbon"]. */
 
 /* tab bar: a wide glass bar, the current tab only changes colour */
-html:root[data-look="carbon"] .tabbar{inset-inline:12px;max-width:616px;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:62px;border-radius:22px;padding:0 4px}
+html:root[data-look="carbon"] .tabbar{inset-inline:12px;max-width:616px;bottom:calc(12px + var(--sab));height:62px;border-radius:22px;padding:0 4px}
 
 /* section tabs: text with one accent underline (no bubbles, no second line) */
 html:root[data-look="carbon"] .pills{gap:24px;padding-inline:2px;margin-inline:-2px;border:0}

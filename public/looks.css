@@ -92,7 +92,7 @@
 :root[data-look] dialog.sheet::backdrop{background:var(--scrim)}
 :root[data-look] .tabbar{background:var(--bar);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:var(--pop),inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--gborder)}
 :root[data-look] .tabbar button[aria-current="page"],:root[data-look] .tabbar button[aria-current="page"] svg{color:var(--accent)}
-:root[data-look] .restbar{left:12px;right:12px;bottom:calc(var(--tabbar) + 18px + env(safe-area-inset-bottom,0px));padding:0;background:var(--bar);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:0;border-radius:20px;box-shadow:var(--pop),inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--gborder)}
+:root[data-look] .restbar{left:12px;right:12px;bottom:calc(var(--tabbar) + 18px + var(--sab));padding:0;background:var(--bar);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:0;border-radius:20px;box-shadow:var(--pop),inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--gborder)}
 :root[data-look] .restbar-in{padding:10px 12px}
 :root[data-look] .restbar.go{background:var(--accent)}
 :root[data-look] .toast{border-radius:26px;padding:12px 20px;box-shadow:var(--pop)}

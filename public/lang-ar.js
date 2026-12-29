@@ -12,6 +12,7 @@ export const AR = {
     "{name} sent you a plan": "{name} أرسل لك خطة",
     "Workouts": "التمارين",
     "Friends find you as": "يجدك أصدقاؤك باسم",
+    "Check for updates": "البحث عن تحديثات", "Checking…": "جارٍ التحقق…", "You have the newest version": "لديك أحدث إصدار", "Couldn't check. Connect to the internet and try again.": "تعذر التحقق. اتصل بالإنترنت وحاول مرة أخرى.", "Updating…": "جارٍ التحديث…", "Version {n}": "الإصدار {n}", "Download version {n}": "تنزيل الإصدار {n}",
     "Training plans": "خطط التدريب",
     "Started {d}": "بدأت {d}",
     "{name} started it {d}": "بدأها {name} في {d}",
