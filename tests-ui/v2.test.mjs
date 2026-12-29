@@ -13,8 +13,8 @@ before(async () => {
   browser = await chromium.launch({ channel: process.env.UI_BROWSER || "msedge", headless: false, args: ["--headless=new"] });
 });
 after(async () => { await browser?.close(); server?.kill(); });
-async function open(query = "", { w = 390, h = 844, at = "/", init, motion = "no-preference", block } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: motion });
+async function open(query = "", { w = 390, h = 844, at = "/", init, motion = "no-preference", block, ua } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: motion, ...(ua ? { userAgent: ua } : {}) });
   await ctx.addInitScript('localStorage.setItem("ironlog.journey","skip")'); if (init) await ctx.addInitScript(init);
   if (block) await ctx.route(block, r => r.abort());
   const page = await ctx.newPage(), errors = []; page.on("pageerror", e => errors.push(String(e)));
@@ -91,6 +91,12 @@ describe("V2", { concurrency: 4 }, () => {
   for (const at of ["/v2", "/v2/"]) test(at + " still opens V2", async () => {
     const { page, ctx, errors } = await open("", { at });
     assert.equal(new URL(page.url()).pathname, "/v2"); assert.ok(await page.locator(".fgo").isVisible()); assert.deepEqual(errors, []); await ctx.close();
+  });
+  for (const lang of ["en", "ar"]) test("an Android phone is offered the app once on Today and always on Me: " + lang, async () => {
+    const { page, ctx, errors } = await open("lang=" + lang, { w: 360, h: 640, ua: "Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36" });
+    const card = page.locator(".apkcard"); assert.equal(await card.locator("a").getAttribute("href"), "/app.html"); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await card.locator("button").click(); assert.equal(await card.count(), 0); await page.reload(); await page.waitForSelector(".fgo"); await page.waitForTimeout(600); assert.equal(await card.count(), 0);
+    await page.click('[data-tab="me"]'); assert.ok(await page.locator("#apk-row").isVisible()); assert.deepEqual(errors, []); await ctx.close();
   });
   test("two quick taps save two sets while the bar is still moving", async () => {
     const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(500);

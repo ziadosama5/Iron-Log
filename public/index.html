@@ -207,7 +207,7 @@ dialog.celebrate canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 .more-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:600 16px/1 var(--f-body);cursor:pointer;text-align:left}
 .more-row svg{width:20px;height:20px;color:var(--muted)}
-a.more-row{text-decoration:none}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none} a.more-row{text-decoration:none} .more-row[hidden]{display:none}
 .chrow{display:grid;grid-template-columns:32px 32px 1fr auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .chrow .rank{font-weight:700;color:var(--muted);text-align:center}
 .chrow .nm{overflow-wrap:anywhere}
@@ -591,6 +591,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       <div id="profile-dyn" class="dyn"></div>
       <div id="me-account" class="dyn">
         <div class="card"><h3>About and account</h3>
+          <a class="more-row" id="apk-row" href="/app.html" target="_blank" rel="noopener" hidden>Get the Android app<svg aria-hidden="true"><use href="#i-chev"/></svg></a>
           <a class="more-row" href="/privacy.html" target="_blank" rel="noopener">Privacy Policy<svg aria-hidden="true"><use href="#i-chev"/></svg></a>
           <a class="more-row" href="/terms.html" target="_blank" rel="noopener">Terms<svg aria-hidden="true"><use href="#i-chev"/></svg></a>
           <a class="more-row" href="/licenses.html" target="_blank" rel="noopener">Credits and licences<svg aria-hidden="true"><use href="#i-chev"/></svg></a>
@@ -653,7 +654,7 @@ import { CARDIO_TYPES, INTENSITIES, ACTIVITY_IDS, ADJUST_MIN, ADJUST_MAX, goalAd
 import { cleanDigits, canonicalBarcode, productUrl, normalizeProduct } from "./barcode.js";
 import { FOODS, searchFoods, portionTotals, mealTotals, mealNumbers, asEntry, makeMyFood, keepOtherServings, recentFoods } from "./food-table.js";
 import { badges, xpSummary, goalProgress, trainingStreak, foodStreak, prEvents } from "./achievements.js";
-import { APP_VERSION, newerVersion, shouldCheck } from "./app-update.js";
+import { APP_VERSION, apkOffer, newerVersion, shouldCheck } from "./app-update.js";
 import { installBackButton, isNative, nativeGoogleCredential, nativeSignOut } from "./app-bridge.js";
 installBackButton();
 if(isNative()) { const r=document.getElementById("pics-row"); if(r) r.style.display="none"; } // every picture is already inside the app
@@ -682,8 +683,11 @@ registerLang("ar",AR);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date().toLocaleDateString("en-CA");
-const fmtDate = d => new Date(d+"T12:00:00").toLocaleDateString(locale(),{weekday:"short",day:"numeric",month:"short"});
-const fmtDateY = d => new Date(d+"T12:00:00").toLocaleDateString(locale(),{day:"numeric",month:"short",year:"numeric"});
+// Building a date formatter is slow on phones (a screen shows dozens of dates), so each kind is built once per language.
+const dateFormats=new Map();
+const dateText=(date,kind,opts)=>{ const k=(locale()||"")+"|"+kind; let f=dateFormats.get(k); if(!f){ f=new Intl.DateTimeFormat(locale(),opts); dateFormats.set(k,f); } return f.format(date); };
+const fmtDate = d => dateText(new Date(d+"T12:00:00"),"day",{weekday:"short",day:"numeric",month:"short"});
+const fmtDateY = d => dateText(new Date(d+"T12:00:00"),"year",{day:"numeric",month:"short",year:"numeric"});
 const kg = n => (Math.round(n*100)/100).toString();
 const e1rm = (w,r) => r<=0||w<=0 ? 0 : (r===1 ? w : w*(1+r/30));
 const vol = sets => sets.reduce((a,s)=>a+loadKg(s)*s.r,0);   // extra load only: plain bodyweight and assisted sets add nothing
@@ -1428,7 +1432,7 @@ function todayCtx(F,w){
 function renderLog(){
   const w = workoutFor(state.date);
   const dateLabel = state.date===today()?t("Today"):fmtDate(state.date);
-  const F={hero:levelHero(),deload:deloadBannerHtml(),hint:lookHintHtml()+updateCardHtml(),journey:(state.days.length||state.serverSynced!==true?"":journeyCard()),
+  const F={hero:levelHero(),deload:deloadBannerHtml(),hint:lookHintHtml()+updateCardHtml()+apkCardHtml(),journey:(state.days.length||state.serverSynced!==true?"":journeyCard()),
     date:`<div class="row">
     <div class="grow"><div class="label">Workout date</div><h2>${dateLabel}</h2></div>
     <input type="date" id="log-date" value="${state.date}" max="${today()}" style="width:auto">
@@ -2290,7 +2294,7 @@ function barChart(bars,{target=null,aria,emptyMsg,fmt=v=>String(v)}){
 // Year activity: a GitHub-style grid (53 weeks of 7 days, Saturday first), each day shaded by the time trained. The cells are plain boxes (a
 // picture of the year, not 370 buttons): tapping one shows its day under the grid, with a button that opens that day.
 function yearHtml(y){
-  const mon=m=>new Date(2000,m,1).toLocaleDateString(locale(),{month:"short"}), wd=i=>nameOf("weekday",WD[(i+6)%7]);   // grid row 0 = Saturday
+  const mon=m=>dateText(new Date(2000,m,1),"month",{month:"short"}), wd=i=>nameOf("weekday",WD[(i+6)%7]);   // grid row 0 = Saturday
   const months=y.weeks.map((w,c)=>{ const m=y.months.find(x=>x.col===c); return `<span>${m?esc(mon(m.month)):""}</span>`; }).join("");
   const cols=y.weeks.map(w=>`<div class="hm-col">${w.days.map(d=>`<div class="hm-c l${d.level}${d.today?" today":""}${d.future?" future":""}"${d.future?"":` data-date="${d.date}" data-n="${d.workouts}" data-min="${d.minutes}" data-vol="${d.volume}"`}></div>`).join("")}</div>`).join("");
   return `<div class="hm-outer" dir="ltr" role="img" aria-label="${esc(tn("{n} day trained in the last year","{n} days trained in the last year",y.trainedDays))}"><div class="hm-days">${[0,1,2,3,4,5,6].map(i=>`<span>${esc(wd(i))}</span>`).join("")}</div>
@@ -2309,7 +2313,7 @@ function renderOverview(){
   const o=overviewData(), wNow=weightOn(state.body,today()), sgn=d=>(d>0?"+":"")+d;
   const ovCard=(id,title,go,chart)=>`<div class="card ovcard" data-card="${id}"><div class="row"><h3 class="grow">${title}</h3>${go}</div>${chart}</div>`;
   const open=(act,extra)=>`<button class="btn ghost small" data-act="${act}" ${extra}>${t("Open")}</button>`;
-  const short=d=>{ const x=new Date(d+"T12:00:00"); return "⁦"+x.getDate()+"/"+(x.getMonth()+1)+"⁩"; }, dow=d=>new Date(d+"T12:00:00").toLocaleDateString(locale(),{weekday:"short"});
+  const short=d=>{ const x=new Date(d+"T12:00:00"); return "⁦"+x.getDate()+"/"+(x.getMonth()+1)+"⁩"; }, dow=d=>dateText(new Date(d+"T12:00:00"),"weekday",{weekday:"short"});
   const target=[...o.cal].reverse().map(c=>c.target).find(v=>v!=null);
   const STATS=`<div class="stats">
       <div class="stat"><div class="label">Weight</div><div class="v">${wNow!=null?kg(wNow):"–"} <small>kg</small></div></div>
@@ -3236,7 +3240,11 @@ function syncWake(){ wake.want(state.authed && shouldWake({view:state.view, date
 let restTick=null, restAlerted=false, restSaveTimer=null, audioCtx=null;
 function persistRest(){ try{ if(state.rest) localStorage.setItem("ironlog.rest",JSON.stringify(state.rest)); else localStorage.removeItem("ironlog.rest"); }catch(e){} }
 // Browsers only allow sound after a tap, so the audio context is created/resumed on "Add set".
-function unlockAudio(){ try{ audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==="suspended") audioCtx.resume(); }catch(e){} }
+// Starting the phone's sound takes a noticeable moment, so the first time it waits until the bar has moved. (Still soon enough after
+// the tap to be allowed; iPhones are stricter and do it at once.)
+let audioWait=null;
+function openAudio(){ audioWait=null; try{ audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==="suspended") audioCtx.resume(); }catch(e){} }
+function unlockAudio(){ if(audioCtx||/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) openAudio(); else if(!audioWait) audioWait=setTimeout(openAudio,900); }
 function beep(){
   try{ if(!audioCtx) return;
     const t=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
@@ -3280,6 +3288,7 @@ function syncMe(){
   root.querySelectorAll("[data-act=lang-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===currentLang()));
   root.querySelectorAll("[data-act=demo-size-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===demoPref()));
   const box=$("#accent-swatches"); if(box&&!box.children.length) drawSwatches();
+  $("#apk-row").hidden=!apkOfferNow().link;
   drawLooks(); drawPics(); picsMsg({type:"demo-status",urls:picsUrls()});
 }
 /* ---------- THEME ---------- */
@@ -3419,6 +3428,12 @@ function updateCardHtml(){
   const u=state.appUpdate;
   if(!isApp()||!u||u.version<=updateSeen()) return "";
   return `<div class="card updatecard"><h3>New version available</h3><p class="prev" style="margin:0">A newer Iron Log app is ready to download.</p><div class="row"><button type="button" class="btn primary" data-act="update-open">Open</button><button type="button" class="btn ghost" data-act="update-close">Not now</button></div></div>`;
+}
+// The website on an Android phone (also when installed from the browser) offers the real app once; the row on Me stays.
+const apkOfferNow=()=>{ let closed=true; try{ closed=localStorage.getItem("ironlog.apkHint")==="1"; }catch(e){} return apkOffer({ua:navigator.userAgent,native:isApp(),closed}); };
+function apkCardHtml(){
+  if(state.serverSynced!==true||!state.days.length||!apkOfferNow().card) return "";
+  return `<div class="card apkcard"><h3>Get the Android app</h3><p class="prev" style="margin:0">Every exercise picture works offline. Same account, same workouts.</p><div class="row"><a class="btn primary" href="/app.html" target="_blank" rel="noopener">Get the app</a><button type="button" class="btn ghost" data-act="apk-close">Not now</button></div></div>`;
 }
 async function checkAppUpdate(){
   if(!isApp()||state.updateChecked) return; state.updateChecked=true;
@@ -3747,6 +3762,7 @@ document.addEventListener("click",e=>{
     case "lp-classic": finishLookPick("classic"); break;
     case "look-hint-open": openLookPicker(true); break;
     case "update-open": if(state.appUpdate) window.open(state.appUpdate.url,"_blank","noopener"); break;
+    case "apk-close": try{ localStorage.setItem("ironlog.apkHint","1"); }catch(e){} renderLog(); break;
     case "update-close": if(state.appUpdate){ try{ localStorage.setItem("ironlog.updateSeen",String(state.appUpdate.version)); }catch(e){} } renderLog(); break;
     case "look-hint-close": try{ localStorage.setItem("ironlog.lookHint","1"); }catch(e){} renderLog(); break;
     case "set-goal": state.editProfile=true; go("body"); setTimeout(()=>document.getElementById("pf-goalw")?.focus(),0); break;

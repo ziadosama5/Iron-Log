@@ -6,7 +6,7 @@
 
 ## Next
 1. Phone feedback. Known small one: reloading with a sheet open over the workout returns to Today with Resume and one spare Back step.
-2. Android app: the project has the new icons and will carry V2; it still needs a version bump, a release build and the owner's upload.
+2. Android app version 4 (V2, new icon) is built and signed: Desktop\iron-log.apk. Order: owner tests it on the phone, uploads it as a GitHub Release asset named iron-log.apk, THEN deploy sw v59 (Android offer on Today and Me, version.json 4, faster first Log set). Not run on an Android device or emulator: the emulator needs a hypervisor driver.
 3. The three owner steps of 2026-11-01 (APK release, phone sign-in test, picture licence) are still open.
 
 ## Not checked

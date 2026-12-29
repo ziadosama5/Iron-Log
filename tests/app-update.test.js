@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APP_VERSION, newerVersion, shouldCheck } from "../public/app-update.js";
+import { APP_VERSION, apkOffer, newerVersion, shouldCheck } from "../public/app-update.js";
 
 const URL_OK = "https://github.com/ziadosama5/Iron-Log/releases/latest";
 
@@ -21,6 +21,15 @@ test("shouldCheck is true when never checked or a day has passed", () => {
   assert.equal(shouldCheck(NaN, 1), true);
 });
 
+test("the Android app is offered on Android websites only, and the card once", () => {
+  const A = "Mozilla/5.0 (Linux; Android 14; SM-A546E) Chrome/130", I = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", D = "Mozilla/5.0 (Windows NT 10.0)";
+  assert.deepEqual(apkOffer({ ua: A, native: false, closed: false }), { link: true, card: true });
+  assert.deepEqual(apkOffer({ ua: A, native: false, closed: true }), { link: true, card: false });
+  assert.deepEqual(apkOffer({ ua: A, native: true, closed: false }), { link: false, card: false });
+  assert.deepEqual(apkOffer({ ua: I, native: false, closed: false }), { link: false, card: false });
+  assert.deepEqual(apkOffer({ ua: D, native: false, closed: false }), { link: true, card: false });
+  assert.deepEqual(apkOffer({ ua: undefined, native: false, closed: false }), { link: true, card: false });
+});
 test("APP_VERSION is a positive whole number", () => {
   assert.ok(Number.isInteger(APP_VERSION) && APP_VERSION >= 3);
 });

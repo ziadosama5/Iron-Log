@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/logo-mark.svg">
 <title>Get the Android app · Iron Log</title>
 <style>
-:root{--bg:#f2f4f8;--surface:#fff;--fg:#10131a;--muted:#59606e;--line:#dfe3ea;--accent:#1f5fd1}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1118;--surface:#161b24;--fg:#e9edf5;--muted:#9aa3b2;--line:#252c38;--accent:#6c9cff}}
+:root{--bg:#e6e8ea;--surface:#fff;--fg:#15171a;--muted:#565d65;--line:#d5d9dd;--accent:#806000}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--surface:#1f2124;--fg:#f2f3f4;--muted:#a6adb5;--line:#363a3f;--accent:#f2bd1d}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
 header,main,footer{max-width:640px;margin:0 auto;padding:0 16px}
@@ -14,13 +15,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 a{color:var(--accent)}
 .sw{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
 .sw button{border:0;background:none;color:var(--muted);font:600 14px/1 inherit;padding:8px 12px;border-radius:7px;cursor:pointer;min-height:44px}
-.sw button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.sw button[aria-pressed="true"]{background:#f2bd1d;color:#141517}
+.logo{display:block;width:88px;height:88px;margin:20px 0 0}
 section{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px 20px 20px;margin:12px 0}
 h1{font-size:28px;line-height:1.2;margin:16px 0 4px}
 h2{font-size:18px;margin:24px 0 4px}
 p,li{margin:6px 0}
 ol{padding-inline-start:22px}
-.get{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:14px 16px;margin:16px 0;min-height:48px}
+.get{display:block;text-align:center;background:#f2bd1d;color:#141517;text-decoration:none;font-weight:700;border-radius:14px;padding:14px 16px;margin:16px 0;min-height:48px}
 .upd{color:var(--muted);font-size:14px}
 footer{padding-top:8px;padding-bottom:32px;color:var(--muted);font-size:14px}
 </style>
@@ -35,6 +37,7 @@ footer{padding-top:8px;padding-bottom:32px;color:var(--muted);font-size:14px}
 </header>
 <main>
 <section lang="en" data-l="en">
+  <img class="logo" src="/logo-mark.svg" alt="">
   <h1>Iron Log for Android</h1>
   <p>The same Iron Log you use in the browser, as a real app. It opens and works without internet, with every exercise picture inside (the download is about 130 MB). Your account and data are the same as on the website.</p>
   <a class="get" href="https://github.com/ziadosama5/Iron-Log/releases/latest/download/iron-log.apk">Download the app (APK)</a>
@@ -44,11 +47,14 @@ footer{padding-top:8px;padding-bottom:32px;color:var(--muted);font-size:14px}
     <li>If Android asks, allow your browser to install apps from this source. This is normal for apps outside Google Play.</li>
     <li>Tap Install, open Iron Log and sign in with Google.</li>
   </ol>
+  <h2>Already have Iron Log on your home screen?</h2>
+  <p>Open it once with internet and wait until it says Synced. Then install the app and sign in with the same Google account: your workouts will be there. After that you can remove the old icon.</p>
   <h2>Stuck at 100%?</h2>
   <p>If the download seems stuck at 100%, your phone is probably checking the file. Wait a minute, then open the Downloads app and tap iron-log.apk. If Android asks, tap Keep or Download anyway. Still stuck? <a href="https://github.com/ziadosama5/Iron-Log/releases/latest">Download from the release page</a> instead.</p>
   <p class="upd">The app does not update itself: when a new version is ready, a notice appears on the Today screen with a button to download it. Install it over the old one and your data stays. Android may say it cannot check this app, because it is not from Google Play. Android 7 or newer. Questions: <a href="mailto:ziadosamaabdo@gmail.com">ziadosamaabdo@gmail.com</a>.</p>
 </section>
 <section lang="ar" dir="rtl" data-l="ar" hidden>
+  <img class="logo" src="/logo-mark.svg" alt="">
   <h1>Iron Log لأندرويد</h1>
   <p>هو نفس Iron Log الذي تستخدمه في المتصفح، لكن كتطبيق حقيقي. يفتح ويعمل بدون إنترنت وبداخله كل صور التمارين (حجم التنزيل حوالي 130 ميجابايت). حسابك وبياناتك كما هي في الموقع.</p>
   <a class="get" href="https://github.com/ziadosama5/Iron-Log/releases/latest/download/iron-log.apk">تنزيل التطبيق (APK)</a>
@@ -58,6 +64,8 @@ footer{padding-top:8px;padding-bottom:32px;color:var(--muted);font-size:14px}
     <li>إذا طلب أندرويد ذلك، اسمح للمتصفح بتثبيت التطبيقات من هذا المصدر. هذا أمر عادي للتطبيقات من خارج Google Play.</li>
     <li>اضغط تثبيت، ثم افتح Iron Log وسجّل الدخول بحساب Google.</li>
   </ol>
+  <h2>هل لديك Iron Log على الشاشة الرئيسية؟</h2>
+  <p>افتحه مرة واحدة مع اتصال بالإنترنت وانتظر حتى تظهر عبارة «تمت المزامنة». ثم ثبّت التطبيق وسجّل الدخول بنفس حساب Google، وستجد تمارينك كما هي. بعد ذلك يمكنك حذف الأيقونة القديمة.</p>
   <h2>التنزيل متوقف عند 100%؟</h2>
   <p>إذا بدا أن التنزيل متوقف عند 100%، فالهاتف غالباً يفحص الملف. انتظر دقيقة ثم افتح تطبيق التنزيلات (Downloads) واضغط على iron-log.apk. إذا سأل أندرويد، اضغط «الاحتفاظ» أو «التنزيل على أي حال». ما زال متوقفاً؟ <a href="https://github.com/ziadosama5/Iron-Log/releases/latest">نزّل من صفحة الإصدار</a> بدلاً من ذلك.</p>
   <p class="upd">لا يتحدث التطبيق تلقائياً: عند صدور نسخة جديدة يظهر إشعار في شاشة اليوم مع زر لتنزيلها. ثبّتها فوق القديمة وتبقى بياناتك. قد يقول أندرويد إنه لا يستطيع فحص هذا التطبيق لأنه ليس من Google Play. يعمل على أندرويد 7 أو أحدث. للأسئلة: <a href="mailto:ziadosamaabdo@gmail.com">ziadosamaabdo@gmail.com</a>.</p>
