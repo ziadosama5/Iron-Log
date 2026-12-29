@@ -13,9 +13,10 @@ before(async () => {
   browser = await chromium.launch({ channel: process.env.UI_BROWSER || "msedge", headless: false, args: ["--headless=new"] });
 });
 after(async () => { await browser?.close(); server?.kill(); });
-async function open(query = "", { w = 390, h = 844, at = "/v2", init, motion = "no-preference" } = {}) {
+async function open(query = "", { w = 390, h = 844, at = "/v2", init, motion = "no-preference", block } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: motion });
   await ctx.addInitScript('localStorage.setItem("ironlog.journey","skip")'); if (init) await ctx.addInitScript(init);
+  if (block) await ctx.route(block, r => r.abort());
   const page = await ctx.newPage(), errors = []; page.on("pageerror", e => errors.push(String(e)));
   page.on("console", m => { if (/look builder failed|look module failed/.test(m.text())) errors.push(m.text()); });
   await page.goto(`http://localhost:${PORT}${at}?friends=1&ch=1&mine=1&${query}`);
@@ -47,6 +48,42 @@ describe("V2", { concurrency: 4 }, () => {
       assert.equal(await page.locator("#fstage").getAttribute("data-ex"), "Overhead Press"); assert.ok(await seen(".fclose"));
       assert.deepEqual(errors, []); await ctx.close();
     });
+  test("when V2's screens cannot load, a workout still has the header and tab bar", async () => {
+    const { page, ctx } = await open("", { block: "**/looks/forge.js" }); await page.locator('[data-act="start-day"]').first().click(); await page.waitForTimeout(600);
+    assert.ok(await page.locator("#open-card").isVisible()); assert.ok(await page.locator(".tabbar").isVisible()); await ctx.close();
+  });
+  test("See your recap opens the recap after looking at an exercise, from Today and from inside", async () => {
+    const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(400); await log(page);
+    for (let i = 0; i < 3; i++) { await page.waitForTimeout(250); await page.click(".donebtn"); }
+    await page.waitForTimeout(500); assert.ok(!/min/.test(await page.locator(".ftime").textContent()), "the clock stops when it is finished");
+    const peek = async () => { await page.locator('[data-act="jump-ex"]').first().click(); await page.waitForTimeout(200); assert.equal(await page.locator(".frecap").count(), 0); };
+    await peek(); await page.click('#view-log [data-act="wk-resume"]'); await page.waitForTimeout(300); assert.ok(await page.locator(".frecap").isVisible(), "from inside");
+    await peek(); await page.click(".fclose"); await page.waitForTimeout(400); await page.click(".fgo"); await page.waitForTimeout(400); assert.ok(await page.locator(".frecap").isVisible(), "from Today"); await ctx.close();
+  });
+  test("Back after Change day shows Today with Resume", async () => {
+    const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(500); await page.click('[data-act="change-day"]'); await page.waitForTimeout(200);
+    await page.goBack(); await page.waitForTimeout(400); assert.ok(await page.locator('[data-act="wk-resume"]').isVisible()); await ctx.close();
+  });
+  test("midnight during a workout leaves no dead Back step", async () => {
+    const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(600); assert.equal(await page.evaluate(() => !!history.state?.wk), true);
+    await page.evaluate(() => { const D = Date; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + 864e5); } static now() { return D.now() + 864e5; } }; document.dispatchEvent(new Event("visibilitychange")); });
+    await page.waitForTimeout(900); assert.equal(await wk(page), false); assert.equal(await page.evaluate(() => !!history.state?.wk), false); await ctx.close();
+  });
+  test("signing out during a workout shows the normal sign-in screen", async () => {
+    const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(500); await page.evaluate(() => window.__fakeAuth(null)); await page.waitForTimeout(400);
+    assert.ok(await page.locator("#view-signin").isVisible()); assert.equal(await wk(page), false); await ctx.close();
+  });
+  for (const theme of ["light", "dark"]) test("the Log button stays readable while it counts down, in every colour: " + theme, async () => {
+    const { page, ctx } = await open("theme=" + theme, { init: 'if(!localStorage.getItem("ironlog.accent.v2"))localStorage.setItem("ironlog.accent.v2","#777777")' }), bad = [];
+    for (const c of ["#777777", "#f2bd1d", "#3b82f6", "#8b6cf0", "#e0457b", "#2fa866", "#ff7a2f"]) {
+      await page.evaluate(c => localStorage.setItem("ironlog.accent.v2", c), c); await page.reload(); await page.waitForSelector(".fgo"); await page.waitForTimeout(500); await page.click(".fgo"); await page.waitForTimeout(300); await log(page); await page.waitForTimeout(300);
+      const r = await page.evaluate(() => { const b = document.querySelector('#openset [data-act="add-set"]'), cs = getComputedStyle(b), px = s => { const x = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d"); x.fillStyle = s; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        const lum = p => { const [r, g, b] = p.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; }, probe = v => { const d = document.createElement("i"); d.style.color = v; b.append(d); const o = getComputedStyle(d).color; d.remove(); return lum(px(o)); };
+        const ink = lum(px(cs.color)); return { op: +getComputedStyle(b, "::after").opacity, cr: ["var(--fill)", "var(--dim)"].map(v => { const l = probe(v); return (Math.max(l, ink) + .05) / (Math.min(l, ink) + .05); }) }; });
+      if (r.op < 1 || Math.min(...r.cr) < 4.1) bad.push(c + " " + JSON.stringify(r));
+    }
+    assert.deepEqual(bad, []); await ctx.close();
+  });
   test("/v2/ with a trailing slash opens V2 too", async () => {
     const { page, ctx, errors } = await open("", { at: "/v2/" });
     assert.equal(new URL(page.url()).pathname, "/v2"); assert.ok(await page.locator(".fgo").isVisible()); assert.deepEqual(errors, []); await ctx.close();

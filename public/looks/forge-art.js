@@ -89,5 +89,5 @@ export function bodyMap(levels, label) { return svg("fbody", 210, 200, label, fi
 // The barbell as a standalone picture (canvas), where the page's CSS variables do not exist.
 export function pictureSvg(load, fill) {
   const c = { "--clip": "#d6dade", "--knurl": "#5d646c" };
-  return stageSvg(load, "").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" ').replace(/var\((--[a-z]+)\)/g, (m, k) => c[k] || fill).replace('stroke="url(#fsteel)" stroke-width="7"', 'stroke="#b3bac1" stroke-width="7"');
+  return stageSvg(load, "").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" font-family="Arial,Helvetica,sans-serif" ').replace(/var\((--[a-z]+)\)/g, (m, k) => c[k] || fill).replace('stroke="url(#fsteel)" stroke-width="7"', 'stroke="#b3bac1" stroke-width="7"');
 }

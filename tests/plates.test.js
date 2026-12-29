@@ -12,6 +12,8 @@ test("a barbell load is the bar plus the same plates on each side, heaviest firs
 test("a load plates cannot make says what is left over", () => {
   assert.deepEqual([bb(61).plates, bb(61).rest], [[20], 1]);
   assert.equal(bb(62.5).rest, 0);
+  assert.deepEqual([bb(61.25).plates, bb(61.25).rest], [[20], 1.25]); assert.equal(bb(21.25).rest, 1.25);
+  for (let w = 20; w < 200; w += 0.01) { const l = bb(w); assert.ok(l.rest >= 0, "never a negative rest: " + w); assert.ok(Math.abs(20 + 2 * l.plates.reduce((a, b) => a + b, 0) + l.rest - l.weight) < 0.006, "adds up: " + w); }
 });
 test("lighter than the bar, zero, negative and junk never crash", () => {
   assert.equal(bb(15).under, true);
@@ -32,6 +34,7 @@ test("the stage follows the equipment", () => {
   assert.equal(stageKind("Lat Pulldown"), "stack");
   assert.equal(stageKind("Pull-up", { bw: true }), "belt");
   assert.equal(stageKind("My own lift"), "dumbbell");
+  assert.equal(stageKind("Landmine Lateral Raise"), "dumbbell", "loaded at one end: not an each-side bar");
   for (const n of ALL_EX) assert.ok(["barbell", "dumbbell", "stack", "belt"].includes(stageKind(n)), n);
 });
 test("the bar weight follows the exercise and plates run heavy to light", () => {

@@ -2,6 +2,7 @@
 import { countedSets, volumeSets } from "./progression.js";
 import { loadKg } from "./bodyweight.js";
 import { muscleOf } from "./exercise-library.js";
+import { stageKind, barFor } from "./plates.js";
 
 // Rough everyday weights, lightest first (shown with "about").
 export const COMPARE = [
@@ -18,13 +19,14 @@ export function likeWhat(kg) {
 // Counting rules are the app's own: warm-ups never count, bodyweight sets add only their extra load.
 export function recapOf(workout, { prs = [], xp = 0, minutes = null } = {}) {
   const entries = (workout && workout.entries) || [], muscles = {};
-  let kg = 0, sets = 0;
+  let kg = 0, sets = 0, top = null;   // top = the heaviest barbell set, drawn on the share picture
   for (const e of entries) {
     const n = countedSets(e.sets).length, m = muscleOf(e.ex);
     sets += n; kg += volumeSets(e.sets).reduce((a, s) => a + loadKg(s) * (Number(s.r) || 0), 0);
+    if (stageKind(e.ex, { bw: !!e.bw }) === "barbell") for (const s of countedSets(e.sets)) if (s.w > (top ? top.weight : 0)) top = { weight: s.w, bar: barFor(e.ex) };
     if (m && n) muscles[m] = (muscles[m] || 0) + n;
   }
-  return { kg: Math.round(kg * 10) / 10, sets, minutes, prs, xp, muscles };
+  return { kg: Math.round(kg * 10) / 10, sets, minutes, prs, xp, muscles, top };
 }
 
 export const muscleLevel = sets => (sets >= 10 ? 3 : sets >= 5 ? 2 : sets > 0 ? 1 : 0);

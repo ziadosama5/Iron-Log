@@ -1479,7 +1479,7 @@ function renderLog(){
 let wkPushed=false, FX=null;
 function syncShell(on){
   if(!V2) return;
-  document.body.classList.toggle("wk-open",!!on&&state.view==="log");
+  document.body.classList.toggle("wk-open",!!on&&state.view==="log"&&!!document.querySelector("#view-log .fshell"));   // only when the full screen was really drawn: it hides the tab bar and brings its own close button
   if(FX) FX.rendered(state.view);
   if(state.rest) drawRest();
 }
@@ -1488,8 +1488,10 @@ function openWk(){
   state.wkOpen=true;
   setTimeout(()=>{ if(state.wkOpen&&!wkPushed&&state.view==="log"&&!(history.state&&history.state.sheet)){ try{ history.pushState({wk:1},""); wkPushed=true; }catch(e){} } },250);   // after a Back that go("log") may have queued
 }
-function closeWk(){ if(wkPushed&&history.state&&history.state.wk){ history.back(); return; } wkPushed=false; state.wkOpen=false; stopEditing(); renderLog(); window.scrollTo(0,0); }
-window.addEventListener("popstate",()=>{ const s=history.state; if(!wkPushed||(s&&(s.wk||s.sheet||s.exinfo||s.demoview||s.family))) return; wkPushed=false; state.wkOpen=false; stopEditing(); if(state.view==="log"){ renderLog(); window.scrollTo(0,0); } });
+function closeWk(){ if(wkPushed&&history.state&&history.state.wk){ history.back(); return; } wkPushed=false; state.wkOpen=false; state.pickDay=false; stopEditing(); renderLog(); window.scrollTo(0,0); }
+// The workout is no longer on screen for another reason (midnight): give its history entry back, so Back has no dead step.
+function leaveWk(){ if(!state.wkOpen) return; state.wkOpen=false; if(wkPushed&&history.state&&history.state.wk) history.back(); }
+window.addEventListener("popstate",()=>{ const s=history.state; if(!wkPushed||(s&&(s.wk||s.sheet||s.exinfo||s.demoview||s.family))) return; wkPushed=false; state.wkOpen=false; state.pickDay=false; stopEditing(); if(state.view==="log"){ renderLog(); window.scrollTo(0,0); } });
 if(V2&&history.state&&history.state.wk){ state.wkOpen=true; wkPushed=true; }   // a reload stays in the workout
 // Target chip (or its editor) and the "what to try today" line under the Last time line.
 function adviceText(sug){
@@ -1620,8 +1622,7 @@ function recapCtx(w){
   const xpOf=ws=>{ const i={...goalsInput(),workouts:ws}; return xpSummary(i,badges(i)).xp; };
   const times=w.entries.flatMap(e=>e.sets.map(s=>s.t)).filter(x=>x>0);
   const r=recapOf(w,{prs:[...new Set(prs)],xp:Math.max(0,xpOf(state.workouts)-xpOf(state.workouts.filter(x=>x.date!==w.date))),minutes:times.length?elapsedMin(w,Math.max(...times)):null});
-  const topBar=Math.max(0,...w.entries.filter(e=>!e.bw&&(equipmentOf(e.ex)||[]).some(x=>x==="barbell"||x==="olympic-barbell")).flatMap(e=>e.sets.map(s=>s.w)));   // the heaviest barbell set, drawn on the share picture
-  return {...r,topBar,kgMoved:r.kg,levels:Object.fromEntries(Object.entries(r.muscles).map(([m,n])=>[m,muscleLevel(n)])),dateLabel:fmtDate(w.date),dayName:nameOf("day",(dayById(w.dayId)||{}).name||w.dayName||"Free workout"),streak:trainingStreak(state.workouts,state.days,today())};
+  return {...r,kgMoved:r.kg,levels:Object.fromEntries(Object.entries(r.muscles).map(([m,n])=>[m,muscleLevel(n)])),dateLabel:fmtDate(w.date),dayName:nameOf("day",(dayById(w.dayId)||{}).name||w.dayName||"Free workout"),streak:trainingStreak(state.workouts,state.days,today())};
 }
 // "+ Exercise" sheet = the one exercise picker (workout, Days editor "+ Add exercise", Swap). state.exPick = {mode:"workout"} | {mode:"day",dayId} | {mode:"swap",dayId,k}.
 // Muscle tabs (the context's muscles first, then All), a short list (curated, popular first; dataset exercises only after Show more), and a search that ranks the context's muscles first.
@@ -3306,7 +3307,7 @@ function applyAccent(setting,save){
   if(s==="plate"){ ["--accent","--accent-ink","--accent-soft"].forEach(n=>st.removeProperty(n)); return; }
   const v=both[isDarkNow()?"dark":"light"];
   st.setProperty("--accent",v.accent); st.setProperty("--accent-ink",v.ink); st.setProperty("--accent-soft",v.soft);
-  if(V2){ st.setProperty("--fill",s); st.setProperty("--fill-ink",contrast("#111214",s)>=contrast("#ffffff",s)?"#111214":"#ffffff"); }   // the chosen colour itself, for filled buttons (--accent is shifted to stay readable as text)
+  if(V2){ st.setProperty("--fill",s); const dark=contrast("#111214",s)>=contrast("#ffffff",s); st.setProperty("--fill-ink",dark?"#111214":"#ffffff"); st.setProperty("--fill-away",dark?"#ffffff":"#000000"); }   // the chosen colour itself, for filled buttons (--accent is shifted to stay readable as text)
 }
 function drawSwatches(){
   const box=$("#accent-swatches"); if(!box) return;
@@ -3544,7 +3545,7 @@ function render(){
   // Until Firebase says who is signed in, show nothing (otherwise the sign-in card flashes for a second on every open).
   if(!authed&&!state.setup&&!authKnown){ $("#nav").hidden=true; VIEWS.forEach(v=>$("#view-"+v).hidden=true); $("#view-signin").hidden=true; return; }
   $("#nav").hidden=!authed||state.view==="journey"||state.view==="delete"; $("#view-signin").hidden=authed;
-  if(!authed){ VIEWS.forEach(v=>$("#view-"+v).hidden=true); renderSignin(); syncWake(); return; }
+  if(!authed){ if(V2){ document.body.classList.remove("wk-open"); state.wkOpen=false; wkPushed=false; } VIEWS.forEach(v=>$("#view-"+v).hidden=true); renderSignin(); syncWake(); return; }
   if(!layoutReady) return;   // V2: its screens are still loading; activateLayout redraws
   const curTab=tabOf(state.view);
   document.querySelectorAll(".tabbar button").forEach(b=>{ if(b.dataset.tab===curTab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
@@ -3824,7 +3825,8 @@ document.addEventListener("click",e=>{
     case "gym-showall": state.showAllGym=!state.showAllGym; render(); refreshSheets(); break;
     case "board-set": state.board=b.dataset.v==="month"||b.dataset.v==="level"?b.dataset.v:"week"; lsSet("ironlog.board",state.board); renderFriends(); break;
     case "more-list":{ const k=b.dataset.k; state.showMore[k]=!state.showMore[k]; ({body:renderBody,lifts:renderProgress,history:renderHistory,manage:renderFriends})[k](); break; }
-    case "wk-resume": openWk(); renderLog(); window.scrollTo(0,0); break;
+    case "wk-resume":{ const w=workoutFor(state.date); if(w&&w.entries.length&&w.entries.every(e=>e.done)) state.openEx=undefined; }   // finished: show the recap, not the exercise looked at last
+      openWk(); renderLog(); window.scrollTo(0,0); break;
     case "wk-close": closeWk(); break;
     case "recap-share":{ const w=workoutFor(state.date); if(w&&FX) FX.share(recapCtx(w),{rtl:isRtl()}).catch(()=>toast(t("Couldn't make the picture"))); break; }
     case "change-day": stopEditing(); state.pickDay=true; renderLog(); break;
@@ -3980,6 +3982,7 @@ document.addEventListener("keydown",e=>{
 let lastToday=today();
 function checkNewDay(){
   const t=today(); if(t===lastToday) return;
+  if(V2&&state.date===lastToday) leaveWk();
   state.date=rolloverDate(state.date,lastToday,t); state.bdate=rolloverDate(state.bdate,lastToday,t); state.cdate=rolloverDate(state.cdate,lastToday,t);
   lastToday=t; stopEditing(); renderSoon(); publishProgress(false); maybePublish();
 }

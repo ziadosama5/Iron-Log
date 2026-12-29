@@ -2,7 +2,7 @@
    always mean a weight. Linked before the inline <style>, so every rule starts from html:root[data-look="forge"]. */
 html:root[data-look="forge"]{
   --bg:#e6e8ea; --surface:#ffffff; --sunk:#eceef0; --line:#d5d9dd; --fg:#15171a; --muted:#565d65;
-  --accent:#806000; --accent-ink:#ffffff; --accent-soft:#f4edd6; --fill:#f2bd1d; --fill-ink:#111214;
+  --accent:#806000; --accent-ink:#ffffff; --accent-soft:#f4edd6; --fill:#f2bd1d; --fill-ink:#111214; --fill-away:#ffffff;
   --steel:#9aa1a8; --knurl:#7c848c; --rubber:#2b2e32; --rubber-edge:#15171a; --chalk:#f7f8f9; --chalk-edge:#a9afb6; --clip:#3a3e44; --slab:#cfd4d9; --muscle:#d3d7db;
   --hero:#1f2124; --hero-ink:#fff; --bar:#1b1d20; --bar-ink:#a6adb5; --bar-on:#fff; --pop:0 10px 26px rgb(15 17 20 / .28); --scrim:rgb(15 17 20 / .5);
   --shadow:none; --card-border:transparent; --r-card:16px; --r-btn:12px; --good:#1a7a46;
@@ -145,8 +145,8 @@ html:root[data-look="forge"]{
   & .fcard2 .ostep .bigstep button{grid-row:1;width:44px;height:44px;background:none;box-shadow:none;font-size:26px}
   & .fcard2 .btn[data-act="add-set"],& .fcard2 .btn[data-act="save-set"],& .fnext{min-height:58px;font:800 24px/1 var(--f-display);width:100%;overflow:hidden;text-overflow:ellipsis}
   & .fcard2.is-met .btn[data-act="add-set"]{background:var(--surface);color:var(--fg);font-size:20px}
-  & .btn[data-act="add-set"].resting{--dim:color-mix(in srgb,var(--fill) 72%,var(--surface));background:linear-gradient(90deg,var(--fill) var(--rest),var(--dim) var(--rest));color:var(--fill-ink)}
-  & .btn[data-act="add-set"][data-rest]::after{content:attr(data-rest);margin-inline-start:12px;font-variant-numeric:tabular-nums;opacity:.85}
+  & .btn[data-act="add-set"].resting{--dim:color-mix(in srgb,var(--fill) 60%,var(--fill-away));background:linear-gradient(90deg,var(--fill) var(--rest),var(--dim) var(--rest));color:var(--fill-ink)}
+  & .btn[data-act="add-set"][data-rest]::after{content:attr(data-rest);margin-inline-start:12px;font-variant-numeric:tabular-nums}
   & .btn[data-act="add-set"].restgo{animation:fpulse 1s ease-in-out 6 alternate}
   & .fmore{display:flex;flex-direction:column;gap:10px;margin-top:10px}
   & .wk-open .restbar{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
@@ -163,6 +163,7 @@ html:root[data-look="forge"]{
   &[lang="ar"] h2,&[lang="ar"] .fmtxt h2,&[lang="ar"] .dayname,&[lang="ar"] .fday b,&[lang="ar"] .fcard2 .ex-name{line-height:1.4;padding-block:0}
   @media (max-height:760px){& .fcard2.is-met .finfo{display:none}}
 
+  @media (max-width:350px){& .fcard2 .ostep .bigstep input{font-size:24px}}
   /* finished */
   & .frecap{display:flex;flex-direction:column;gap:12px;text-align:center;padding-top:6px}
   & .frecap h2{font-size:40px;font-weight:900}

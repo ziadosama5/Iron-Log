@@ -6,7 +6,7 @@
 
 ## Next
 1. Owner tries it (locally or, after "deploy", on the phone at `/v2`; the main address stays as it is).
-2. Final review, fixes, deploy, then decide on the switch-over. Later: Carbon and Bloom end as accent colours only.
+2. Final review done 2026-12-29 (2 important and 10 small findings fixed; left: reloading with a sheet open over the workout returns to Today with Resume and one spare Back step). Next: deploy to /v2, then decide on the switch-over. Later: Carbon and Bloom end as accent colours only.
 3. The three owner steps of 2026-11-01 (APK release, phone sign-in test, picture licence) are still open.
 
 ## Not checked

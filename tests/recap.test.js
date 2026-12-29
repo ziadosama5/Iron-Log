@@ -12,6 +12,11 @@ test("kg moved leaves warm-ups out and counts only extra load on bodyweight lift
   assert.equal(r.sets, 6); assert.equal(r.minutes, 42); assert.equal(r.xp, 70); assert.deepEqual(r.prs, ["Bench Press"]);
   assert.deepEqual(r.muscles.Chest, 2); assert.equal(r.muscles.Back, 3); assert.equal(r.muscles.Quads || 0, 0);
 });
+test("the share picture's bar is the heaviest barbell set with its own bar, or none", () => {
+  assert.deepEqual(recapOf(w).top, { weight: 60, bar: 20 });
+  assert.deepEqual(recapOf({ entries: [{ ex: "EZ-Bar Curl", sets: [{ w: 30, r: 8 }] }] }).top, { weight: 30, bar: 10 });
+  assert.equal(recapOf({ entries: [{ ex: "Hammer Curl", sets: [{ w: 20, r: 8 }] }, { ex: "Bench Press", sets: [] }] }).top, null);
+});
 test("an empty workout gives zeros", () => { const r = recapOf({ entries: [] }); assert.deepEqual([r.kg, r.sets, r.minutes, r.xp], [0, 0, null, 0]); assert.deepEqual(r.muscles, {}); });
 test("the comparison is the heaviest thing moved at least once, none for a light day", () => {
   assert.equal(likeWhat(10), null); assert.equal(likeWhat(NaN), null);

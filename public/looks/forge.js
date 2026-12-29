@@ -43,12 +43,13 @@ function workout(c) {
 // The full screen around the card: a close button, the day, the time, then the exercises.
 function shell(c) {
   const { t, esc: e, icon } = c;
-  const time = c.mins != null ? t("{n} min", { n: c.mins }) : "";
+  const over = c.total > 0 && c.doneN === c.total, time = c.mins != null && !over ? t("{n} min", { n: c.mins }) : "";
   return `<div class="fshell">
     <div class="ftop"><button type="button" class="fclose" data-act="wk-close" aria-label="${e(t("Back to Today"))}">${icon("chevd", 26)}</button>
       <div class="fday"><b>${e(c.dayName)}</b><span class="ftime">${e(t("{n} of {m} done", { n: c.doneN, m: c.total }))}${time ? " · " + e(time) : ""}</span></div></div>
     ${c.chipsHtml}
     ${c.mainHtml}
+    ${over && !c.finished ? `<button type="button" class="btn primary" data-act="wk-resume">${e(t("See your recap"))}</button>` : ""}
     <div class="fadds">${c.addsHtml}</div>${c.cardioHtml}
     <div class="fchange">${c.dayRow}</div>
   </div>`;
