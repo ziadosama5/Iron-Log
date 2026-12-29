@@ -41,7 +41,7 @@ s = s.replace("<head>", '<head><script>var q=new URLSearchParams(location.search
 fs.writeFileSync(path.join(har, "index.html"), s);
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
 http.createServer((q, r) => {
-  let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html";
+  let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/" || p === "/v2") p = "/index.html";
   const root = (p.startsWith("/stubs/") || p === "/index.html") ? har : pub;
   fs.readFile(path.join(root, p), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": types[path.extname(p)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(d); });
 }).listen(port);

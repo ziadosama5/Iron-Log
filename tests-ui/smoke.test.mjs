@@ -1,6 +1,6 @@
 // UI smoke tests: the real page (public/index.html) with stubbed Firebase (tools/screenshot-harness), driven by Edge/Chrome.
 // Not part of `npm test`. Run: cd tests-ui && npm install && npm test   (needs Microsoft Edge or Chrome installed)
-import { test, before, after } from "node:test";
+import { test as nodeTest, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright-core";
@@ -8,14 +8,18 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 5083, BASE = `http://localhost:${PORT}/`;
+// SHARD=i/n runs every n-th test (the parts are independent, so they can run side by side): SHARD=0/4 ... SHARD=3/4
+const [SHARD, SHARDS] = (process.env.SHARD || "0/1").split("/").map(Number);
+let testNo = 0;
+const test = (name, fn) => { if (testNo++ % SHARDS === SHARD) nodeTest(name, fn); };
+const PORT = 5083 + SHARD, BASE = `http://localhost:${PORT}/`;
 let server, browser;
 
 before(async () => {
   server = spawn(process.execPath, [path.join(root, "tools/screenshot-harness/run.cjs"), path.join(root, "public"), path.join(root, "tools/screenshot-harness"), String(PORT)], { stdio: "ignore" });
   await new Promise(r => setTimeout(r, 1500));
   const channel = process.env.UI_BROWSER || "msedge";
-  browser = await chromium.launch({ channel, headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  browser = await chromium.launch({ channel, headless: false, args: ["--headless=new", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 });
 after(async () => { await browser?.close(); server?.kill(); });
 

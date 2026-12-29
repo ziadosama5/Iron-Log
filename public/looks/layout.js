@@ -5,7 +5,7 @@
 // Every screen a look may define (docs/looks/INDEX.md). A builder under any other name is ignored.
 export const SCREENS = [
   "chrome.tabbar", "chrome.pills",
-  "today", "today.new", "workout", "workout.done", "workout.variants", "rest.bar", "demo.thumb", "demo.viewer",
+  "today", "today.new", "workout", "workout.screen", "workout.done", "workout.variants", "rest.bar", "demo.thumb", "demo.viewer",
   "sheet.addExercise", "sheet.info", "sheet.food", "sheet.cardio", "sheet.target",
   "plan.days", "plan.dayCard", "plan.dayEdit", "plan.gym", "sheet.plan", "sheet.split",
   "progress.overview", "progress.body", "progress.bodyForm", "progress.lifts", "progress.goals", "progress.coach", "progress.history", "sheet.family",
@@ -15,7 +15,7 @@ export const SCREENS = [
 ];
 
 const defaultImporter = look => import("./" + look + ".js");
-const LOOK_IDS = ["carbon", "bloom"];
+const LOOK_IDS = ["carbon", "bloom", "forge"];   // forge = V2, only at /v2
 
 // Builders of a look, or {} for Classic, an unknown look or a module that cannot load (a warning, never a throw).
 export async function loadLayout(look, importer = defaultImporter) {

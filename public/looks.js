@@ -13,7 +13,13 @@ export function cleanLook(v) { return typeof v === "string" && LOOKS.includes(v)
 // A look to preselect for the sex a person entered; null = no suggestion.
 export function suggestLook(sex) { return sex === "male" ? "carbon" : sex === "female" ? "bloom" : null; }
 
+// V2 ("forge") is previewed at /v2 and is not in LOOKS: it is never offered, saved or restored as a look.
 const LOOK_ACCENTS = {
+  forge: [
+    { id: "iron", name: "Iron", hex: "#f2bd1d" }, { id: "carbon", name: "Carbon", hex: "#ff7a2f" },
+    { id: "bloom", name: "Bloom", hex: "#e0457b" }, { id: "blue", name: "Blue", hex: "#3b82f6" },
+    { id: "green", name: "Green", hex: "#2fa866" }, { id: "violet", name: "Violet", hex: "#8b6cf0" }
+  ],
   carbon: [
     { id: "ember", name: "Ember", hex: "#ff7a2f" }, { id: "amber", name: "Amber", hex: "#ffc61a" },
     { id: "mint", name: "Mint", hex: "#3ddc97" }, { id: "blue", name: "Blue", hex: "#4da3ff" },
@@ -35,7 +41,8 @@ export function defaultAccentFor(look) { return own(LOOK_ACCENTS, look) ? LOOK_A
 export const LOOK_ENV = {
   classic: { light: { surface: "#ffffff", bg: "#f3f5f9" }, dark: { surface: "#171d26", bg: "#0f1319" } },
   carbon: { light: { surface: "#ffffff", bg: "#f2f2f5" }, dark: { surface: "#161619", bg: "#0b0b0d" } },
-  bloom: { light: { surface: "#ffffff", bg: "#fbf6f8" }, dark: { surface: "#1e171c", bg: "#140f13" } }
+  bloom: { light: { surface: "#ffffff", bg: "#fbf6f8" }, dark: { surface: "#1e171c", bg: "#140f13" } },
+  forge: { light: { surface: "#ffffff", bg: "#e6e8ea" }, dark: { surface: "#1f2124", bg: "#141517" } }
 };
 export function envFor(look) { return own(LOOK_ENV, look) ? LOOK_ENV[look] : LOOK_ENV.classic; }
 

@@ -12,12 +12,12 @@
 <title>Iron Log</title>
 <link rel="icon" type="image/svg+xml" href="/logo-mark.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<script>/* apply the saved look (carbon / bloom; anything else = classic) before the page draws */try{var k=localStorage.getItem("ironlog.look");if(k==="carbon"||k==="bloom"){document.documentElement.dataset.look=k;document.write('<link rel="stylesheet" id="look-css" href="/looks-'+k+'.css">');}}catch(e){}</script>
+<script>/* apply the saved look (carbon / bloom; anything else = classic) before the page draws */try{var k=location.pathname==="/v2"?"forge":localStorage.getItem("ironlog.look");if(k==="carbon"||k==="bloom"||(k==="forge"&&location.pathname==="/v2")){document.documentElement.dataset.look=k;document.write('<link rel="stylesheet" id="look-css" href="/looks-'+k+'.css">');}}catch(e){}</script>
 <script>/* apply the saved theme before the page draws */try{var t=localStorage.getItem("ironlog.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>/* language + direction before the page draws */try{var l=localStorage.getItem("ironlog.lang");if(l!=="ar"&&l!=="en")l=/^ar/i.test(navigator.language||"")?"ar":"en";document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";}catch(e){}</script>
-<script>/* accent colour before the page draws (computed values are cached by the app) */try{var c=JSON.parse(localStorage.getItem("ironlog.accent.css")||"null");if(c){var th=localStorage.getItem("ironlog.theme"),dk=th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),v=c[dk?"dark":"light"],ok=v&&v.length===3&&v.every(function(x){return /^#[0-9a-f]{6}$/i.test(x);});if(ok){var st=document.documentElement.style;st.setProperty("--accent",v[0]);st.setProperty("--accent-ink",v[1]);st.setProperty("--accent-soft",v[2]);}}}catch(e){}</script>
+<script>/* accent colour before the page draws (computed values are cached by the app) */try{var c=JSON.parse(localStorage.getItem(location.pathname==="/v2"?"ironlog.accent.v2.css":"ironlog.accent.css")||"null");if(c){var th=localStorage.getItem("ironlog.theme"),dk=th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),v=c[dk?"dark":"light"],ok=v&&v.length===3&&v.every(function(x){return /^#[0-9a-f]{6}$/i.test(x);});if(ok){var st=document.documentElement.style;st.setProperty("--accent",v[0]);st.setProperty("--accent-ink",v[1]);st.setProperty("--accent-soft",v[2]);}}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&family=Manrope:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&family=Manrope:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="/looks.css">
 <style>
 /* "Clean plate": phone-first single column, soft white cards on a light steel background (navy/slate in dark), plate-blue accent, bottom tab bar */
@@ -629,6 +629,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
   <button data-act="tab" data-tab="friends"><svg class="i" aria-hidden="true"><use href="#i-friends"/></svg>Friends</button>
   <button data-act="tab" data-tab="me"><svg class="i" aria-hidden="true"><use href="#i-me"/></svg>Me</button>
 </nav>
+<div id="fxlayer" aria-hidden="true"></div>
 <div class="toast" id="toast" popover="manual"></div>
 
 <script type="module">
@@ -638,6 +639,8 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 import { firebaseConfig } from "./firebase-config.js";
 import { prefillFor, restFor, startRest, adjustRest, remaining, restPhase, fmtClock, shouldWake, createWakeLock, editIndexFor, rolloverDate, trainedOn, nextUnfinished, elapsedMin } from "./workout-tools.js";
 import { cleanBackupItems } from "./backup.js";
+import { recapOf, muscleLevel } from "./recap.js";
+const V2=location.pathname==="/v2";   // the V2 design is previewed at this address only; every other address is unchanged
 import { cleanDeload, deloadDate, deloadFlag, canSuggest, stalledLifts, activeDeload, suggestDeload, deloadAdvice, DISMISS_DAYS, DELOAD_DAYS } from "./deload.js";
 import { AREAS, AREA_EN, cleanAvoid, avoidFilter, avoidedBecause, hiddenAvoidCount, hasAvoid } from "./injuries.js";
 import { cleanBodyweight, bwFor, bwDefault, bwApplies, isHold, formatLoad, loadKg, bwScore, bestBwSet, legacyBodyweight } from "./bodyweight.js";
@@ -646,7 +649,7 @@ import { themeAttr, sortTips, withWeight, visibleItems, settingsDoc, showGymHint
 import { CARDIO_TYPES, INTENSITIES, ACTIVITY_IDS, ADJUST_MIN, ADJUST_MAX, goalAdjustment, explainTarget, weightOn, cardioKcal, exerciseKcal, bmrFor, dayEnergy } from "./energy.js";
 import { cleanDigits, canonicalBarcode, productUrl, normalizeProduct } from "./barcode.js";
 import { FOODS, searchFoods, portionTotals, mealTotals, mealNumbers, asEntry, makeMyFood, keepOtherServings, recentFoods } from "./food-table.js";
-import { badges, xpSummary, goalProgress, trainingStreak, foodStreak } from "./achievements.js";
+import { badges, xpSummary, goalProgress, trainingStreak, foodStreak, prEvents } from "./achievements.js";
 import { APP_VERSION, newerVersion, shouldCheck } from "./app-update.js";
 import { installBackButton, isNative, nativeGoogleCredential, nativeSignOut } from "./app-bridge.js";
 installBackButton();
@@ -660,7 +663,7 @@ import { LOOKS, cleanLook, savedLookOf, suggestLook, shouldPickLook, accentPrese
 import { loadLayout, buildCtx } from "./looks/layout.js";
 import { registerLang, setLang, isRtl, detectLang, withLang, t, tn, nameOf, reverseName, locale, trDom } from "./i18n.js";
 import { AR } from "./lang-ar.js";
-import { PRESETS, parseHex, deriveAccent } from "./theme-tools.js";
+import { PRESETS, parseHex, deriveAccent, contrast } from "./theme-tools.js";
 import { countDays, statusOf, planProgress, addDaysISO, MAX_OPEN, WEEK_CHOICES, nextSaturday, challengeDates, dayNumber, rankMembers, winners, standing, timeLeft, myResult, planCreate, planAccept as planAcceptChallenge, planLeave, planDelete } from "./challenges.js";
 import { REPORT_REASONS, buildReport, chunk, wipePlan, withTimeout } from "./safety.js";
 import { pairId, planRequest, planAccept, planRemove, planBlock, planUnblock, planNameRefresh, groupFriendships, relationTo, compareSummaries, staleNameDocs, rankBoard, weekCount, boardReady } from "./friends.js";
@@ -1415,8 +1418,8 @@ function gymNote(focus, exclude){
 function todayCtx(F,w){
   const nd=nextDay(), dow=weekdayOf(state.date), start=addDaysISO(state.date,-((dow+1)%7));
   const week=Array.from({length:7},(_,i)=>{ const iso=addDaysISO(start,i), wd=weekdayOf(iso); return {iso,label:nameOf("weekday",WD[wd]),num:Number(iso.slice(8)),today:iso===today(),selected:iso===state.date,planned:!!dayForWeekday(wd)||state.workouts.some(x=>x.date===iso)}; });
-  const days=state.days.map((d,i)=>{ const lt=lastTrained(d.id); return {id:d.id,n:i+1,name:nameOf("day",d.name),count:d.exercises.length,last:lt?fmtDate(lt):"",next:!!(nd&&nd.id===d.id),focus:(d.focus||[]).map(m=>nameOf("muscle",m))}; });
-  return {hasDays:state.days.length>0,switching:!!w,week,days,next:days.find(d=>d.next)||null,scheduled:!!dayForWeekday(weekdayOf(state.date)),isToday:state.date===today(),
+  const days=state.days.map((d,i)=>{ const lt=lastTrained(d.id); return {id:d.id,n:i+1,name:nameOf("day",d.name),count:d.exercises.length,last:lt?fmtDate(lt):"",next:!!(nd&&nd.id===d.id),focus:(d.focus||[]).map(m=>nameOf("muscle",m)),muscles:d.focus||[],exNames:d.exercises.map(x=>nameOf("ex",x))}; });
+  return {streak:trainingStreak(state.workouts,state.days,today()),hasDays:state.days.length>0,switching:!!w,week,days,next:days.find(d=>d.next)||null,scheduled:!!dayForWeekday(weekdayOf(state.date)),isToday:state.date===today(),
     heroHtml:F.hero,deloadHtml:F.deload,hintHtml:F.hint,journeyHtml:F.journey,dateHtml:F.date,dayPickerHtml:dayPicker(w),cardioHtml:cardioRowHtml(),foodHtml:todayCard()};
 }
 function renderLog(){
@@ -1431,39 +1434,62 @@ function renderLog(){
 
   // A day with only cardio still asks which training day it is (the cardio is kept when one is picked).
   const cardioOnly = w && !w.dayId && !w.entries.length && w.dayName==="Cardio";
-  if (!w || state.pickDay || cardioOnly){ const dpw=cardioOnly&&!state.pickDay?null:w; $("#view-log").innerHTML = screenHtml("today",todayCtx(F,dpw),c=>h + c.dayPickerHtml + c.cardioHtml + c.foodHtml); refreshSheets(); syncWake(); return; }
+  if (!w || state.pickDay || cardioOnly){ const dpw=cardioOnly&&!state.pickDay?null:w; $("#view-log").innerHTML = screenHtml("today",todayCtx(F,dpw),c=>h + c.dayPickerHtml + c.cardioHtml + c.foodHtml); refreshSheets(); syncWake(); syncShell(false); return; }
+  // V2: an open workout is its own full screen; Today shows it as a card to resume.
+  if (V2 && LAYOUT["workout.screen"] && !state.wkOpen){
+    const en=w.entries, dn=en.filter(e=>e.done).length, dy=dayById(w.dayId);
+    $("#view-log").innerHTML=screenHtml("today",{...todayCtx(F,null),active:{name:nameOf("day",dy?dy.name:w.dayName||"Free workout"),done:dn,total:en.length,sets:en.reduce((a,e)=>a+countedSets(e.sets).length,0),complete:en.length>0&&dn===en.length,muscles:Object.keys(recapOf(w).muscles)}},()=>"");
+    refreshSheets(); syncWake(); syncShell(false); return;
+  }
 
   const day = dayById(w.dayId), entries = w.entries, M = entries.length;
   const doneN = entries.filter(e=>e.done).length;
   const mins = state.date===today() ? elapsedMin(w, Date.now()) : null;
-  h += `<div class="row"><div class="grow"><span class="daytag">${w.dayId&&day?`<span class="num" style="font-size:12px">${t("Day {n}",{n:dayIndex(w.dayId)+1})}</span>`:""}${esc(day?nameOf("day",day.name):nameOf("day",w.dayName||"Free workout"))}</span></div>
-      <button class="btn ghost small" data-act="change-day">Change day</button></div>`;
+  const dayRow = `<div class="row"><div class="grow"><span class="daytag">${w.dayId&&day?`<span class="num" style="font-size:12px">${t("Day {n}",{n:dayIndex(w.dayId)+1})}</span>`:""}${esc(day?nameOf("day",day.name):nameOf("day",w.dayName||"Free workout"))}</span></div>
+      <button class="btn ghost small" data-act="change-day">Change day</button></div>`; h += dayRow;
   if (M) h += `<div class="stack" style="gap:6px"><span class="label">${t("{n} of {m} done",{n:doneN,m:M})}${mins!=null?` · ${mins} min`:""}</span>
       <div class="ebar" role="progressbar" aria-label="Exercises done" aria-valuemin="0" aria-valuemax="${M}" aria-valuenow="${doneN}"><i style="width:${doneN/M*100}%"></i></div></div>`;
 
   // Focus mode: the exercise the user picked (any order), else the first one not done.
   const picked = entries.findIndex(e=>e.ex===state.openEx);
   const ei = picked>=0 ? picked : nextUnfinished(entries,-1);
-  if (M) h += `<div class="exchips" id="exchips">${entries.map((e,i)=>{
+  const chipsHtml = !M ? "" : `<div class="exchips" id="exchips">${entries.map((e,i)=>{
       const cls = e.done?"done":(e.sets.length?"started":"");
       return `<button class="exchip ${cls}" data-act="jump-ex" data-name="${esc(e.ex)}" aria-current="${i===ei}" aria-label="${esc(nameOf("ex",e.ex))}${e.done?", "+t("done"):""}${avoidWarn(e.ex)?", "+esc(warnShort(avoidWarn(e.ex))):""}"><span class="n" aria-hidden="true">${e.done?"✓":i+1}</span><span class="t">${esc(nameOf("ex",e.ex))}</span>${warnMark(e.ex)}</button>`;
     }).join("")}</div>`;
+  h += chipsHtml;
 
-  if (!M) h += `<div class="empty"><strong>No exercises yet</strong>Tap "+ Exercise" to add one.</div>`;
-  else if (ei<0) h += completeCard(w);
-  else h += focusCard(w, ei);
+  const mainHtml = !M ? `<div class="empty"><strong>No exercises yet</strong>Tap "+ Exercise" to add one.</div>` : ei<0 ? completeCard(w) : focusCard(w, ei);
+  const addsHtml = `<div class="row"><button class="btn secondary grow" data-act="open-exsheet">+ Exercise</button><button class="btn secondary grow" data-act="open-cardiosheet">+ Cardio</button></div>`;
+  const cardioHtml = cardioListHtml(w.cardio||[], weightOn(state.body,state.date));
+  h += mainHtml + addsHtml + cardioHtml;
 
-  h += `<div class="row"><button class="btn secondary grow" data-act="open-exsheet">+ Exercise</button><button class="btn secondary grow" data-act="open-cardiosheet">+ Cardio</button></div>`;
-  h += cardioListHtml(w.cardio||[], weightOn(state.body,state.date));
-
-  const oldDemo=$("#open-card .demo"), demoKey=d=>d&&d.dataset.name+"|"+d.className;
-  $("#view-log").innerHTML = h + todayCard();
+  const oldDemo=$("#open-card .demo"), demoKey=d=>d&&d.dataset.name+"|"+d.className, oldStage=$("#fstage");
+  $("#view-log").innerHTML = screenHtml("workout.screen",{dayRow,dayName:nameOf("day",day?day.name:w.dayName||"Free workout"),mins,doneN,total:M,finished:M>0&&ei<0,chipsHtml,mainHtml,addsHtml,cardioHtml},()=>h + todayCard());
+  { const ns=$("#fstage"); if(oldStage&&ns&&oldStage.dataset.key===ns.dataset.key) ns.replaceWith(oldStage); }   // the same load: keep the drawing, so a lift under way is not cut off by a redraw
   const newDemo=$("#open-card .demo"); if(oldDemo&&newDemo&&demoKey(oldDemo)===demoKey(newDemo)) newDemo.replaceWith(oldDemo);
   refreshSheets(); syncWake(); warmDemos(entries.map(e=>e.ex));
   // keep the open exercise's chip in view without scrolling the page
   const c=$("#exchips"), on=c&&c.querySelector('[aria-current="true"]');
   if(on){ const a=on.getBoundingClientRect(), b=c.getBoundingClientRect(); c.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2); }
+  syncShell(true);
 }
+// V2's full-screen workout: a body class hides the header and tab bar, and it owns one history entry so Back returns to Today.
+let wkPushed=false, FX=null;
+function syncShell(on){
+  if(!V2) return;
+  document.body.classList.toggle("wk-open",!!on&&state.view==="log");
+  if(FX) FX.rendered(state.view);
+  if(state.rest) drawRest();
+}
+function openWk(){
+  if(!V2) return;
+  state.wkOpen=true;
+  setTimeout(()=>{ if(state.wkOpen&&!wkPushed&&state.view==="log"&&!(history.state&&history.state.sheet)){ try{ history.pushState({wk:1},""); wkPushed=true; }catch(e){} } },250);   // after a Back that go("log") may have queued
+}
+function closeWk(){ if(wkPushed&&history.state&&history.state.wk){ history.back(); return; } wkPushed=false; state.wkOpen=false; stopEditing(); renderLog(); window.scrollTo(0,0); }
+window.addEventListener("popstate",()=>{ const s=history.state; if(!wkPushed||(s&&(s.wk||s.sheet||s.exinfo||s.demoview||s.family))) return; wkPushed=false; state.wkOpen=false; stopEditing(); if(state.view==="log"){ renderLog(); window.scrollTo(0,0); } });
+if(V2&&history.state&&history.state.wk){ state.wkOpen=true; wkPushed=true; }   // a reload stays in the workout
 // Target chip (or its editor) and the "what to try today" line under the Last time line.
 function adviceText(sug){
   if(!sug) return "";
@@ -1557,6 +1583,7 @@ function focusCard(w, ei){
     lastHtml:last?`<div class="prev">${t("Last time ({d}):",{d:fmtDate(last.date)})} <b class="num">${last.sets.map(s=>(bw?formatLoad(s.w,t("BW")):kg(s.w))+"×"+s.r).join(" · ")}</b></div>`:`<div class="prev">First time logging this one.</div>`,
     adviceHtml:adviceBlock(sug,why),
     advice:adviceText(sug), why, target,
+    weight:d.w, met:left===0&&editSi<0&&e.sets.length>0, lastShort:last?last.sets.map(s=>(bw?formatLoad(s.w,t("BW")):kg(s.w))+"×"+s.r).join(" · "):"",
     kinds:SET_TYPES.map(ty=>({k:ty,label:t(KIND_LABEL[ty]),on:kind===ty})),
     rows,
     setsHtml,
@@ -1582,9 +1609,18 @@ function classicFocus(P){
 function completeCard(w){
   const sets=w.entries.reduce((a,e)=>a+countedSets(e.sets).length,0), volume=w.entries.reduce((a,e)=>a+vol(volumeSets(e.sets)),0);
   const ek=exerciseKcal(w, weightOn(state.body,w.date)).total;
-  return `<div class="card complete-card"><div class="row"><span class="tick" aria-hidden="true">✓</span><b class="grow">Workout complete</b></div>
+  return screenHtml("workout.done",V2?recapCtx(w):{},()=>`<div class="card complete-card"><div class="row"><span class="tick" aria-hidden="true">✓</span><b class="grow">Workout complete</b></div>
     <span class="prev">${tn("{n} set","{n} sets",sets)} · ${t("{n} kg moved",{n:kg(volume)})}${ek?` · ${t("{n} kcal exercise",{n:ek.toLocaleString("en-US")})}`:""}</span>
-    <span class="prev">Tap any exercise above to edit it.</span></div>`;
+    <span class="prev">Tap any exercise above to edit it.</span></div>`);
+}
+// What the V2 finished screen shows. XP is what this workout added: the total with it minus the total without it.
+function recapCtx(w){
+  const prs=prEvents(state.workouts.filter(x=>x.date<=w.date)).filter(p=>p.date===w.date).map(p=>{ const e=w.entries.find(x=>x.ex.toLowerCase()===p.ex); return nameOf("ex",e?e.ex:p.ex); });
+  const xpOf=ws=>{ const i={...goalsInput(),workouts:ws}; return xpSummary(i,badges(i)).xp; };
+  const times=w.entries.flatMap(e=>e.sets.map(s=>s.t)).filter(x=>x>0);
+  const r=recapOf(w,{prs:[...new Set(prs)],xp:Math.max(0,xpOf(state.workouts)-xpOf(state.workouts.filter(x=>x.date!==w.date))),minutes:times.length?elapsedMin(w,Math.max(...times)):null});
+  const topBar=Math.max(0,...w.entries.filter(e=>!e.bw&&(equipmentOf(e.ex)||[]).some(x=>x==="barbell"||x==="olympic-barbell")).flatMap(e=>e.sets.map(s=>s.w)));   // the heaviest barbell set, drawn on the share picture
+  return {...r,topBar,kgMoved:r.kg,levels:Object.fromEntries(Object.entries(r.muscles).map(([m,n])=>[m,muscleLevel(n)])),dateLabel:fmtDate(w.date),dayName:nameOf("day",(dayById(w.dayId)||{}).name||w.dayName||"Free workout"),streak:trainingStreak(state.workouts,state.days,today())};
 }
 // "+ Exercise" sheet = the one exercise picker (workout, Days editor "+ Add exercise", Swap). state.exPick = {mode:"workout"} | {mode:"day",dayId} | {mode:"swap",dayId,k}.
 // Muscle tabs (the context's muscles first, then All), a short list (curated, popular first; dataset exercises only after Show more), and a search that ranks the context's muscles first.
@@ -1833,9 +1869,9 @@ function startDay(day){
   const kept = w.entries.filter(e=>e.sets.length);
   w.dayId = day?day.id:null; w.dayName = day?day.name:"Free workout";
   w.entries = kept.concat((day?day.exercises:[]).filter(n=>!kept.some(e=>same(e.ex,n))).map(n=>({ex:n,sets:[]})));
-  state.pickDay=false; state.openEx=undefined; store.save(w); renderLog();
+  state.pickDay=false; state.openEx=undefined; store.save(w); openWk(); renderLog();
 }
-function scrollToOpen(){ setTimeout(()=>{ const el=document.getElementById("open-card"); if(el) el.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); },0); }
+function scrollToOpen(){ if(document.body.classList.contains("wk-open")){ window.scrollTo(0,0); return; } setTimeout(()=>{ const el=document.getElementById("open-card"); if(el) el.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); },0); }
 function addExerciseToWorkout(name){
   closeSheet("#exsheet");
   name=canonical(name.trim()); if(!name) return;
@@ -2283,7 +2319,7 @@ function renderOverview(){
     CA=`${ovCard("calories",t("Calories vs target"),open("tab",'data-tab="today"'),barChart(o.cal.map(c=>({label:dow(c.date),value:c.eaten})),{target,aria:t("Calories eaten, last 7 days"),emptyMsg:t("Add meals on Today to compare with your target."),fmt:v=>(Math.round(v/100)/10)+"k"})+(target!=null?`<p class="prev" style="margin:0">${t("Target: {n} kcal a day",{n:Math.round(target).toLocaleString("en-US")})}</p>`:""))}`,
     ST=`${ovCard("strength",t("Strength"),open("pill",'data-view="progress"'),o.lifts.length?`<ul class="cardio-list">${o.lifts.map(l=>`<li><span class="grow">${esc(nameOf("ex",l.ex))}</span><span class="num">${kg(l.best)} kg${l.change30!=null?` · ${sgn(l.change30)}`:""}</span></li>`).join("")}</ul><p class="prev" style="margin:0">${tn("{n} PR this month","{n} PRs this month",o.prs)}</p>`:`<div class="empty" style="padding:16px">${t("Log a few sessions to see your strongest lifts.")}</div>`)}`;
   // The cards are named parts so a look can arrange them its own way (screenHtml "progress.overview").
-  const P={yearHtml:YR,stats:{weight:wNow!=null?kg(wNow):"–",change:o.change==null?"–":sgn(o.change),thisWeek:o.streak.thisWeek,target:o.streak.target,streak:o.streak.weeks},statsHtml:STATS,weightHtml:W,trainingHtml:TR,caloriesHtml:CA,strengthHtml:ST};
+  const P={levels:V2?Object.fromEntries(Object.entries(weeklySets()).map(([m,n])=>[m,muscleLevel(n)])):null,setsByMuscle:V2?weeklySets():null,yearHtml:YR,stats:{weight:wNow!=null?kg(wNow):"–",change:o.change==null?"–":sgn(o.change),thisWeek:o.streak.thisWeek,target:o.streak.target,streak:o.streak.weeks},statsHtml:STATS,weightHtml:W,trainingHtml:TR,caloriesHtml:CA,strengthHtml:ST};
   $("#view-overview").innerHTML=screenHtml("progress.overview",P,classicOverview);
   const hm=document.querySelector("#view-overview .hm-wrap");
   if(hm){ hm.scrollLeft=state.hmScroll!=null?state.hmScroll:hm.scrollWidth;   // start at today, the right edge; a redraw keeps where the person scrolled to
@@ -3214,10 +3250,11 @@ function drawRest(){
   $("#rb-label").textContent=t(ph==="go"?"Rest over · {name}":"Rest · {name}",{name:nameOf("ex",state.rest.ex)});
   $("#rb-clock").textContent=ph==="go"?t("Go"):fmtClock(remaining(state.rest.endsAt,Date.now()));
   if(ph==="go"&&!restAlerted){ restAlerted=true; restAlert(); }
+  if(FX) FX.rest(ph,ph==="go"?t("Go"):fmtClock(remaining(state.rest.endsAt,Date.now())),state.rest.total?Math.max(0,Math.min(1,(state.rest.endsAt-Date.now())/1000/state.rest.total)):0);
 }
 function runRest(){ clearInterval(restTick); restTick=setInterval(drawRest,250); drawRest(); }
 function startRestFor(ex){ unlockAudio(); state.rest=startRest(ex,restFor(ex,state.settings),Date.now()); restAlerted=false; persistRest(); runRest(); }
-function clearRest(){ state.rest=null; restAlerted=false; persistRest(); clearInterval(restTick); restTick=null; $("#restbar").hidden=true; document.body.classList.remove("has-restbar"); }
+function clearRest(){ state.rest=null; restAlerted=false; persistRest(); clearInterval(restTick); restTick=null; $("#restbar").hidden=true; document.body.classList.remove("has-restbar"); if(FX) FX.rest("none","",0); }
 function adjustRestBy(d){
   if(!state.rest) return;
   const now=Date.now(); let r=state.rest;
@@ -3256,17 +3293,19 @@ function applyTheme(setting){
 // One chosen colour -> accent, text-on-accent and soft tint for light and dark (theme-tools.js). The result for both modes is
 // cached in localStorage so the <head> script can apply it before first paint. Plate blue = the CSS defaults (nothing set).
 // The surfaces the accent must stay readable on depend on the look (looks.js, envFor).
-function currentLook(){ try{ return cleanLook(localStorage.getItem("ironlog.look")); }catch(e){ return "classic"; } }
+function currentLook(){ if(V2) return "forge"; try{ return cleanLook(localStorage.getItem("ironlog.look")); }catch(e){ return "classic"; } }
 const accentEnv=()=>envFor(currentLook());
-function currentAccent(){ try{ const a=localStorage.getItem("ironlog.accent"); return a&&(PRESETS.some(p=>p.id===a)||parseHex(a))?a:"plate"; }catch(e){ return "plate"; } }
+const ACCENT_KEY=V2?"ironlog.accent.v2":"ironlog.accent", ACCENT_NONE=V2?defaultAccentFor("forge"):"plate";
+function currentAccent(){ try{ const a=localStorage.getItem(ACCENT_KEY); return a&&((!V2&&PRESETS.some(p=>p.id===a))||parseHex(a))?a:ACCENT_NONE; }catch(e){ return ACCENT_NONE; } }
 function isDarkNow(){ const th=document.documentElement.dataset.theme; return th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches); }
 function applyAccent(setting,save){
   const s=PRESETS.some(p=>p.id===setting)?setting:(parseHex(setting)||"plate"), st=document.documentElement.style;
   const env=accentEnv(), both={light:deriveAccent(s,"light",env.light.surface,env.light.bg),dark:deriveAccent(s,"dark",env.dark.surface,env.dark.bg)};
-  if(save!==false){ try{ localStorage.setItem("ironlog.accent",s); if(s==="plate") localStorage.removeItem("ironlog.accent.css"); else localStorage.setItem("ironlog.accent.css",JSON.stringify({light:[both.light.accent,both.light.ink,both.light.soft],dark:[both.dark.accent,both.dark.ink,both.dark.soft]})); }catch(e){} }
+  if(save!==false){ try{ localStorage.setItem(ACCENT_KEY,s); if(s==="plate") localStorage.removeItem(ACCENT_KEY+".css"); else localStorage.setItem(ACCENT_KEY+".css",JSON.stringify({light:[both.light.accent,both.light.ink,both.light.soft],dark:[both.dark.accent,both.dark.ink,both.dark.soft]})); }catch(e){} }
   if(s==="plate"){ ["--accent","--accent-ink","--accent-soft"].forEach(n=>st.removeProperty(n)); return; }
   const v=both[isDarkNow()?"dark":"light"];
   st.setProperty("--accent",v.accent); st.setProperty("--accent-ink",v.ink); st.setProperty("--accent-soft",v.soft);
+  if(V2){ st.setProperty("--fill",s); st.setProperty("--fill-ink",contrast("#111214",s)>=contrast("#ffffff",s)?"#111214":"#ffffff"); }   // the chosen colour itself, for filled buttons (--accent is shifted to stay readable as text)
 }
 function drawSwatches(){
   const box=$("#accent-swatches"); if(!box) return;
@@ -3279,6 +3318,7 @@ function drawSwatches(){
 // Per device (localStorage ironlog.look), applied before first paint by a <head> script; nothing is stored in Firestore.
 // Picking a look also sets that look's default accent, so the colours always belong together.
 function applyLook(look,opts){
+  if(V2) return;   // the preview address has one design
   look=cleanLook(look);
   const prev=currentLook();
   // The accent follows the look: Classic keeps the person's own accent (remembered while another look is on); the look already in use changes nothing.
@@ -3301,7 +3341,7 @@ const LOOK_NAME={classic:"Classic",carbon:"Carbon",bloom:"Bloom"};
 /* ---------- per-look layouts (Looks 2.0) ---------- */
 // A look supplies pure HTML builders (public/looks/<look>.js, loaded only while that look is on). screenHtml asks for one by name and
 // falls back to the Classic builder, so a screen a look does not define (or a module that cannot load) still draws, in the look's colours.
-let LAYOUT={}, layoutFor="classic", wantedLook="classic";   // wantedLook = the look asked for last (not read from storage, which may be blocked)
+let LAYOUT={}, layoutFor="classic", layoutReady=!V2, wantedLook="classic";   // wantedLook = the look asked for last (not read from storage, which may be blocked)
 function screenHtml(name,ctx,classic){
   const b=LAYOUT[name];
   if(b){ try{ return b(buildCtx({t,tn,nameOf,rtl:isRtl(),look:layoutFor,...ctx})); }catch(e){ console.warn("look builder failed, using Classic:",name,e&&e.message); } }
@@ -3316,10 +3356,11 @@ function setLookCss(look){
 document.addEventListener("toggle",e=>{ const d=e.target; if(d&&d.matches&&d.matches("details.me-share")) state.meShareOpen=d.open; },true);
 function foldMeOptions(look){ const d=document.querySelector(".me-more"); if(d) d.open=(look==="classic"); }
 async function activateLayout(look){
-  look=cleanLook(look); wantedLook=look; setLookCss(look); foldMeOptions(look);
+  look=V2?"forge":cleanLook(look); wantedLook=look; setLookCss(look); foldMeOptions(look);
   const next=await loadLayout(look);
+  if(V2&&!FX) FX=await import("./forge-fx.js").catch(()=>null);
   if(wantedLook!==look) return;   // the person switched again while this was loading
-  LAYOUT=next; layoutFor=look;
+  LAYOUT=next; layoutFor=look; layoutReady=true;
   if(state.authed) renderSoon();
 }
 // A tile is a tiny mock screen drawn with the look's own tokens (.look-scope), with that look's default accent.
@@ -3329,7 +3370,7 @@ function lookPreviewHtml(look){
   return `<span class="lk-prev look-scope" data-look="${look}"${d?` style="--accent:${d.accent};--accent-ink:${d.ink}"`:""} aria-hidden="true"><span class="lk-card"></span><span class="lk-btn"></span><span class="lk-bar"></span></span>`;
 }
 /* ---- first-launch picker (#lookpick) and the one-time "New looks" card ---- */
-const savedLook=()=>{ try{ return savedLookOf(localStorage.getItem("ironlog.look")); }catch(e){ return null; } };
+const savedLook=()=>{ if(V2) return "classic"; try{ return savedLookOf(localStorage.getItem("ironlog.look")); }catch(e){ return null; } };
 function lookPreviewBigHtml(look){
   const env=envFor(look)[isDarkNow()?"dark":"light"], acc=defaultAccentFor(look);
   const d=acc==="plate"?null:deriveAccent(acc,isDarkNow()?"dark":"light",env.surface,env.bg);
@@ -3394,6 +3435,7 @@ function lookHintHtml(){
 }
 function drawLooks(){
   const box=$("#look-tiles"); if(!box) return;
+  if(V2){ box.parentElement.hidden=true; return; }
   const cur=currentLook();
   box.innerHTML=LOOKS.map(l=>`<button type="button" class="look-tile" data-act="look-set" data-v="${l}" aria-pressed="${cur===l}">${lookPreviewHtml(l)}<span>${esc(t(LOOK_NAME[l]))}</span></button>`).join("");
 }
@@ -3502,6 +3544,7 @@ function render(){
   if(!authed&&!state.setup&&!authKnown){ $("#nav").hidden=true; VIEWS.forEach(v=>$("#view-"+v).hidden=true); $("#view-signin").hidden=true; return; }
   $("#nav").hidden=!authed||state.view==="journey"||state.view==="delete"; $("#view-signin").hidden=authed;
   if(!authed){ VIEWS.forEach(v=>$("#view-"+v).hidden=true); renderSignin(); syncWake(); return; }
+  if(!layoutReady) return;   // V2: its screens are still loading; activateLayout redraws
   const curTab=tabOf(state.view);
   document.querySelectorAll(".tabbar button").forEach(b=>{ if(b.dataset.tab===curTab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   renderPills();
@@ -3509,6 +3552,8 @@ function render(){
   VIEWS.forEach(v=>$("#view-"+v).hidden=v!==state.view);
   ({log:renderLog,days:renderDays,overview:renderOverview,body:renderBody,coach:renderCoach,goals:renderGoals,progress:renderProgress,history:renderHistory,profile:renderProfile,friends:renderFriends,gym:renderGym,journey:renderJourney,delete:renderDelete,challenges:renderChallenges,find:renderFind})[state.view]();
   if(state.view==="profile") syncMe();
+  if(V2&&state.view!=="log") syncShell(false);
+  $("#nav").style.setProperty("--tab",Math.max(0,TABS.findIndex(x=>x.id===curTab)));
   syncWake();
 }
 let tabEntry=false;   // one history entry is pushed when leaving Today, so Back returns to Today
@@ -3614,7 +3659,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");
   if(!b){
     const hm=e.target.closest(".hm-c[data-date]"); if(hm){ showHmDay(hm); return; }
-    const c=e.target.closest("[data-open]"); if(c){ state.date=c.dataset.open; state.pickDay=false; state.openEx=undefined; go("log"); return; }
+    const c=e.target.closest("[data-open]"); if(c){ state.date=c.dataset.open; state.pickDay=false; state.openEx=undefined; openWk(); go("log"); return; }
     const r=e.target.closest("[data-bdate]"); if(r){ state.bdate=r.dataset.bdate; renderBody(); window.scrollTo(0,0); }
     return;
   }
@@ -3650,8 +3695,9 @@ document.addEventListener("click",e=>{
       const k=kOf(state.setKind||"normal");
       if(!en.sets.length) en.bw=bwNow(en.ex);   // the entry remembers what its sets mean (true = extra kg, false = weighted)
       en.sets.push({w:wt,r,t:Date.now(),...(k?{k}:{})}); state.setKind="normal"; delete ui[en.ex]; store.save(w); renderLog(); scrollOpenSet(); startRestFor(en.ex);
+      if(FX) FX.logged();
       const scoreOf=s=>en.bw?bwScore(s):e1rm(s.w,s.r), best=bestBefore(en.ex,state.date,!!en.bw);
-      if(!k&&best>0&&scoreOf({w:wt,r})>best&&en.sets.filter(s=>isWorking(s)&&scoreOf(s)>best).length===1) toast(t("New PR on {name}!",{name:nameOf("ex",en.ex)}));
+      if(!k&&best>0&&scoreOf({w:wt,r})>best&&en.sets.filter(s=>isWorking(s)&&scoreOf(s)>best).length===1){ toast(t("New PR on {name}!",{name:nameOf("ex",en.ex)})); if(FX) FX.record(); }
       break; }
     case "rest-adj": adjustRestBy(+b.dataset.d); break;
     case "rest-skip": clearRest(); break;
@@ -3730,7 +3776,7 @@ document.addEventListener("click",e=>{
       if(state.rest&&state.rest.ex===w.entries[ei].ex) clearRest();
       const next=w.entries.slice(ei+1).concat(w.entries.slice(0,ei)).find(e=>!e.done);
       state.openEx=next?next.ex:undefined; renderLog();
-      if(next){ scrollToOpen(); toast(t("Next up: {name}",{name:nameOf("ex",next.ex)})); } else { window.scrollTo({top:0,behavior:"smooth"}); toast(t("Workout complete. Nice work!")); }
+      if(next){ scrollToOpen(); toast(t("Next up: {name}",{name:nameOf("ex",next.ex)})); } else { window.scrollTo({top:0,behavior:"smooth"}); if(FX) FX.finished(confetti); else toast(t("Workout complete. Nice work!")); }
       break; }
     case "undone-ex":{ stopEditing(); const w=ensureWorkout(); w.entries[ei].done=false; state.openEx=w.entries[ei].ex; store.save(w); renderLog(); break; }
     case "ex-pick": pickExercise(b.dataset.name); break;
@@ -3777,6 +3823,9 @@ document.addEventListener("click",e=>{
     case "gym-showall": state.showAllGym=!state.showAllGym; render(); refreshSheets(); break;
     case "board-set": state.board=b.dataset.v==="month"||b.dataset.v==="level"?b.dataset.v:"week"; lsSet("ironlog.board",state.board); renderFriends(); break;
     case "more-list":{ const k=b.dataset.k; state.showMore[k]=!state.showMore[k]; ({body:renderBody,lifts:renderProgress,history:renderHistory,manage:renderFriends})[k](); break; }
+    case "wk-resume": openWk(); renderLog(); window.scrollTo(0,0); break;
+    case "wk-close": closeWk(); break;
+    case "recap-share":{ const w=workoutFor(state.date); if(w&&FX) FX.share(recapCtx(w),{rtl:isRtl()}).catch(()=>toast(t("Couldn't make the picture"))); break; }
     case "change-day": stopEditing(); state.pickDay=true; renderLog(); break;
     case "cancel-pick": state.pickDay=false; renderLog(); break;
     case "start-day": startDay(dayById(id)); break;
@@ -3863,6 +3912,7 @@ document.addEventListener("touchcancel",()=>{ swipe=null; },{passive:true});
 document.addEventListener("touchend",e=>{
   const s=swipe; swipe=null; if(!s||!e.changedTouches.length) return;
   const dir=swipeDirection({dx:e.changedTouches[0].clientX-s.x,dy:e.changedTouches[0].clientY-s.y,startX:s.x,width:window.innerWidth,rtl:isRtl()});
+  if(dir&&document.body.classList.contains("wk-open")){ const b=$('#open-card [data-act="'+(dir>0?"next-ex":"prev-ex")+'"]:not([disabled])'); if(b) b.click(); return; }
   const tab=dir&&neighborTab(tabOf(state.view),dir); if(!tab) return;
   go(state.tabView[tab]||TABS.find(x=>x.id===tab).views[0]);
   const el=$("#view-"+state.view); if(el){ el.classList.remove("slide-r","slide-l"); void el.offsetWidth; el.classList.add((dir>0)!==isRtl()?"slide-r":"slide-l"); }

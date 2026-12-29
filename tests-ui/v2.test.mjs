@@ -1,0 +1,115 @@
+// UI tests of V2 (the /v2 address): the real page with stubbed Firebase. Run: cd tests-ui && node --test v2.test.mjs
+import { test, before, after, describe } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { chromium } from "playwright-core";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), PORT = 5099;
+let server, browser;
+before(async () => {
+  server = spawn(process.execPath, [path.join(root, "tools/screenshot-harness/run.cjs"), path.join(root, "public"), path.join(root, "tools/screenshot-harness"), String(PORT)], { stdio: "ignore" });
+  await new Promise(r => setTimeout(r, 1500));
+  browser = await chromium.launch({ channel: process.env.UI_BROWSER || "msedge", headless: false, args: ["--headless=new"] });
+});
+after(async () => { await browser?.close(); server?.kill(); });
+async function open(query = "", { w = 390, h = 844, at = "/v2", init, motion = "no-preference" } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: motion });
+  await ctx.addInitScript('localStorage.setItem("ironlog.journey","skip")'); if (init) await ctx.addInitScript(init);
+  const page = await ctx.newPage(), errors = []; page.on("pageerror", e => errors.push(String(e)));
+  page.on("console", m => { if (/look builder failed|look module failed/.test(m.text())) errors.push(m.text()); });
+  await page.goto(`http://localhost:${PORT}${at}?friends=1&ch=1&mine=1&${query}`);
+  await page.waitForSelector(".tabbar:not([hidden])"); await page.waitForTimeout(1100);
+  return { page, ctx, errors };
+}
+const log = p => p.click('#openset [data-act="add-set"]');
+const rows = p => p.locator("#open-card .srow:not(.open):not(.plan)").count();
+const wk = p => p.evaluate(() => document.body.classList.contains("wk-open"));
+
+describe("V2", { concurrency: 4 }, () => {
+  test("the main address is untouched by a visit to /v2", async () => {
+    const { page, ctx, errors } = await open("", { init: 'if(!localStorage.getItem("ironlog.look")){localStorage.setItem("ironlog.look","carbon");localStorage.setItem("ironlog.accent","#4da3ff")}' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.look), "forge");
+    await page.click('[data-tab="me"]'); await page.locator("#accent-swatches .swatch").nth(2).click();
+    assert.equal(await page.locator("#look-tiles").isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => ["ironlog.look", "ironlog.accent", "ironlog.accent.v2"].map(k => localStorage.getItem(k))), ["carbon", "#4da3ff", "#e0457b"]);
+    await page.goto(`http://localhost:${PORT}/?friends=1&mine=1`); await page.waitForTimeout(1100);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.look), "carbon"); assert.equal(await page.locator(".fmain").count(), 0);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  for (const [w, h] of [[360, 640], [390, 844]]) for (const lang of ["en", "ar"]) for (const theme of ["light", "dark"])
+    test(`a set is logged and the next exercise reached without scrolling: ${w}x${h} ${lang} ${theme}`, async () => {
+      const { page, ctx, errors } = await open(`lang=${lang}&theme=${theme}`, { w, h }); await page.click(".fgo"); await page.waitForTimeout(700);
+      const seen = sel => page.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), x = r.left + r.width / 2; return scrollY === 0 && [r.top + 3, r.bottom - 3].every(y => { const n = document.elementFromPoint(x, y); return n && (n === e || e.contains(n)); }); }, sel);
+      assert.ok(await seen('#openset [data-act="add-set"]'), "Log set");
+      for (let i = 0; i < 3; i++) { await log(page); await page.waitForTimeout(350); assert.ok(await seen('#openset [data-act="add-set"]'), "Log set after " + (i + 1)); }
+      assert.ok(await seen(".fnext"), "Next"); await page.click(".fnext"); await page.waitForTimeout(400);
+      assert.equal(await page.locator("#fstage").getAttribute("data-ex"), "Overhead Press"); assert.ok(await seen(".fclose"));
+      assert.deepEqual(errors, []); await ctx.close();
+    });
+  test("two quick taps save two sets while the bar is still moving", async () => {
+    const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(500);
+    await page.evaluate(() => { document.querySelector('[data-act="add-set"]').click(); document.querySelector('[data-act="add-set"]').click(); }); await page.waitForTimeout(400);
+    assert.equal(await rows(page), 2); await ctx.close();
+  });
+  test("closing or going back returns to Today with the workout kept; Resume and reload reopen it", async () => {
+    const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(500); await log(page);
+    await page.goBack(); await page.waitForTimeout(400); assert.equal(await wk(page), false); assert.match(await page.locator(".fmain").textContent(), /In progress/);
+    await page.click('[data-act="wk-resume"]'); await page.waitForTimeout(500); assert.equal(await rows(page), 1);
+    await page.click(".fclose"); await page.waitForTimeout(400); assert.equal(await wk(page), false);
+    assert.equal(await page.evaluate(() => !!(history.state && history.state.wk)), false);
+    await page.click('[data-act="wk-resume"]'); await page.waitForTimeout(500);
+    await page.click('[data-act="open-exsheet"]'); await page.waitForTimeout(200); await page.goBack(); await page.waitForTimeout(400);
+    assert.equal(await wk(page), true, "Back from a sheet stays in the workout"); await ctx.close();
+  });
+  test("Train this day from the Plan tab opens the workout, and Back leads to Today", async () => {
+    const { page, ctx } = await open(); await page.click('[data-tab="plan"]'); await page.waitForTimeout(300);
+    await page.locator('[data-act="train-day"]').first().click(); await page.waitForTimeout(700); assert.equal(await wk(page), true);
+    await page.goBack(); await page.waitForTimeout(400); assert.equal(await wk(page), false); assert.ok(await page.locator(".fmain").isVisible()); await ctx.close();
+  });
+  test("the plates follow the weight box; odd values are safe", async () => {
+    const { page, ctx, errors } = await open(); await page.click(".fgo"); await page.waitForTimeout(500);
+    const plates = () => page.locator('#fstage .fp[data-side="r"]').evaluateAll(a => a.map(x => +x.dataset.kg));
+    assert.deepEqual(await plates(), [20, 1.25]);
+    await page.click('[data-act="step"][data-f="w"][data-d="2.5"]'); assert.deepEqual(await plates(), [20, 2.5]);
+    for (const v of ["", "abc", "-5", "61", "99999"]) await page.fill("#w-0", v);
+    assert.ok((await plates()).length <= 9); await page.fill("#w-0", "15"); assert.match(await page.locator(".fload").textContent(), /Lighter/);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  test("bodyweight, a hold and my own exercise each get a stage", async () => {
+    const { page, ctx, errors } = await open("bw=1"); await page.click('[data-act="start-free"]'); await page.waitForTimeout(400);
+    for (const [q, kind] of [["Pull-up", "k-belt"], ["Plank", "k-belt"], ["Zzz my very own lift with a very long name", "k-dumbbell"]]) {
+      await page.click('[data-act="open-exsheet"]'); await page.fill("#ex-search", q); await page.waitForTimeout(250); await page.locator('#ex-results [data-act="ex-pick"]').first().click(); await page.waitForTimeout(500);
+      assert.equal(await page.locator("#fstage ." + kind).count(), 1, q); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), q);
+    }
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  test("a set can still be edited and deleted", async () => {
+    const { page, ctx } = await open(); await page.click(".fgo"); await page.waitForTimeout(400); await log(page); await page.waitForTimeout(300);
+    await page.click('[data-act="edit-set"]'); await page.fill("#r-0", "9"); await page.click('[data-act="save-set"]'); assert.match(await page.locator('[data-act="edit-set"]').textContent(), /9/);
+    await page.click('[data-act="edit-set"]'); await page.click('#openset [data-act="rm-set"]'); await page.waitForTimeout(200); assert.equal(await rows(page), 0); await ctx.close();
+  });
+  for (const motion of ["no-preference", "reduce"]) test("finishing shows the recap with the right total: motion " + motion, async () => {
+    const { page, ctx, errors } = await open("", { motion }); await page.click(".fgo"); await page.waitForTimeout(400);
+    await page.fill("#w-0", "100"); await page.fill("#r-0", "5"); await log(page);
+    for (let i = 0; i < 3; i++) { await page.waitForTimeout(250); await page.click(".donebtn"); }
+    await page.waitForTimeout(1700); assert.equal((await page.locator(".fbig b").textContent()).trim(), "500"); assert.equal(await page.locator(".frecap [data-act=recap-share]").count(), 1);
+    assert.equal(await page.locator(".fconf").count(), 0);
+    if (motion === "reduce") assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.click(".frecap [data-act=wk-close]"); await page.waitForTimeout(400); assert.match(await page.locator(".fmain").textContent(), /See your recap/);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  for (const lang of ["en", "ar"]) test("every section fits a 360 px phone, with full-size targets and text: " + lang, async () => {
+    const { page, ctx, errors } = await open("lang=" + lang, { w: 360, h: 640, motion: "reduce" }), bad = [];
+    for (const [tab, views] of Object.entries({ today: [], plan: ["days", "gym"], progress: ["overview", "body", "progress", "goals", "coach", "history"], friends: ["friends", "challenges", "find"], me: [] })) {
+      await page.click(`[data-tab="${tab}"]`); await page.waitForTimeout(120);
+      for (const v of views.length ? views : [null]) { if (v) { await page.click(`.pill[data-view="${v}"]`); await page.waitForTimeout(150); }
+        bad.push(...await page.evaluate(n => { const out = [], vis = e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== "hidden"; };
+          if (document.documentElement.scrollWidth > innerWidth) out.push(n + " scrolls sideways");
+          for (const b of document.querySelectorAll("main button,.tabbar button")) if (vis(b) && b.getBoundingClientRect().height < 43.5 && !b.closest(".swatches,table")) out.push(n + " small target " + (b.dataset.act || b.textContent));
+          for (const e of document.querySelectorAll("main *")) if (vis(e) && !e.closest("svg") && [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11.9) out.push(n + " small text " + e.textContent.trim().slice(0, 20));
+          return out; }, v || tab)); }
+    }
+    assert.deepEqual([...new Set(bad)], []); assert.deepEqual(errors, []); await ctx.close();
+  });
+});

@@ -2,7 +2,7 @@
 // Keeps the app itself on the device so it opens with no signal.
 // Your workout data is cached separately by Firestore and syncs when you're back online.
 // Bump VERSION whenever you deploy changes, so phones pick up the new files.
-const VERSION = "iron-log-v56";
+const VERSION = "iron-log-v57";
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 // Exercise demo GIFs (same pinned base as public/exercise-gifs.js). Two caches that outlive app versions: pictures seen while
 // training (at most DEMO_KEEP, oldest dropped) and the ones saved by "Download exercise pictures" (never trimmed).
@@ -38,6 +38,12 @@ const APP_SHELL = [
   "/looks/carbon.js",
   "/looks/bloom.js",
   "/looks/today-parts.js",
+  "/looks/forge.js",
+  "/looks/forge-art.js",
+  "/looks-forge.css",
+  "/forge-fx.js",
+  "/plates.js",
+  "/recap.js",
   "/looks-carbon.css",
   "/looks-bloom.css",
   "/exercise-gifs.js",

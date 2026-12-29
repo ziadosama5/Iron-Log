@@ -8,7 +8,29 @@
       "firebase.json",
       "**/.*"
     ],
+    "redirects": [
+      {
+        "source": "/v2/",
+        "destination": "/v2",
+        "type": 302
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/v2",
+        "destination": "/index.html"
+      }
+    ],
     "headers": [
+      {
+        "source": "/v2",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
       {
         "source": "**/*.@(html|js)",
         "headers": [
