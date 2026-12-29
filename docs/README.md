@@ -44,7 +44,7 @@ Latest state and what to do next: [checkpoint-2026-11-18.md](checkpoint-2026-11-
 
 Roadmap after it (standalone APK, Health Connect, data layer, openGym feature backlog): [standalone-health-data-roadmap](superpowers/specs/2026-10-31-standalone-health-data-roadmap.md).
 
-Sub-project 31, V2 on every screen, plans between friends, my plates (built 2026-12-29, waiting for deploy): [v2-everything](superpowers/specs/2026-12-29-v2-everything-design.md).
+Sub-project 31, V2 on every screen, plans between friends, my plates (live since 2026-12-29, sw v60): [v2-everything](superpowers/specs/2026-12-29-v2-everything-design.md).
 
 Open points (everything still to do or decide): [open-points.md](open-points.md).
 
